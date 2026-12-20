@@ -27,7 +27,7 @@ window.Views = (() => {
   const tri = (r) => `<div class="tri"><i class="h" style="width:${pc(r.H)}%"></i><i class="d" style="width:${pc(r.D)}%"></i><i class="a" style="width:${pc(r.A)}%"></i></div>`;
   const formChips = (f) => f.map((x) => `<span class="num" style="width:20px;height:20px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;background:${x === 'W' ? 'rgba(46,230,166,.22)' : x === 'L' ? 'rgba(242,84,91,.22)' : 'var(--surf2)'};color:${x === 'W' ? 'var(--green)' : x === 'L' ? 'var(--red)' : 'var(--ink2)'}">${t('f' + x)}</span>`).join('');
   const gate = (key) => S().pro ? '' : `<div class="gate"><span class="lock">PRO</span><h3>${t(key)}</h3><p class="mute" style="font-size:14px">${t('gateLine')}</p><button type="button" class="btn btn-pro" data-act="pro">${t('unlockDemo')}</button></div>`;
-  const sample = `<span class="chip">${t('sampleTag')}</span>`;
+  const sample = () => `<span class="chip">${t('sampleTag')}</span>`;
 
   /* ---------------- HOME ---------------- */
   const IC = {
@@ -43,48 +43,82 @@ window.Views = (() => {
     return `<span class="st">${t('stUp')}</span>`;
   };
   const evB = (e) => `<span class="ev ${e >= 0.05 ? 'hit' : e >= 0 ? 'near' : ''}">${evTxt(e)}</span>`;
+  const kindOf = (k) => (['h', 'd', 'a'].includes(k) ? ['1X2', ''] : ['o25', 'u25'].includes(k) ? [t('kGoals'), 'goals'] : [t('kBtts'), 'btts']);
+  const kindTag = (k) => { const [l, c] = kindOf(k); return `<span class="kind ${c}">${l}</span>`; };
+  function why(m, x) {
+    const parts = [];
+    const gap = ((x.p - 1 / x.o) * 100).toFixed(1);
+    if (['o25', 'u25'].includes(x.k)) parts.push(t('whyGoals').replace('{l}', (m.lh + m.la).toFixed(2)));
+    else if (['btts', 'nobtts'].includes(x.k)) parts.push(t('whyBtts').replace('{a}', m.lh.toFixed(2)).replace('{b}', m.la.toFixed(2)));
+    else parts.push(t('whyXg').replace('{d}', (m.lh - m.la >= 0 ? '+' : '−') + Math.abs(m.lh - m.la).toFixed(2)));
+    if (m.flags.includes('abs')) parts.push(t('whyAbs'));
+    if (m.drift > 0.04) parts.push(t('whyDrift'));
+    return t('whyLead').replace('{p}', pc(x.p)).replace('{q}', pc(1 / x.o)).replace('{g}', gap) + ' ' + parts.join(', ') + '.';
+  }
+  const QF = { all: () => true, ev: (m) => m.best.e >= 0.05, live: (m) => m.st === 'live', lineup: (m) => m.st === 'lineup', derby: (m) => !!m.derby };
   function home() {
-    const st = S(), all = enriched();
+    const st = S(), all = enriched(), qf = QF[st.qf] ? st.qf : 'all';
     const inLg = (m) => st.lg === 'all' || m.lg === st.lg;
-    const list = all.filter(inLg);
-    const signals = all.filter(inLg).flatMap((m) => m.mk.filter((x) => x.e >= 0.05).map((x) => ({ m, x }))).sort((a, b) => b.x.e - a.x.e);
+    const base = all.filter(inLg), list = base.filter(QF[qf]);
+    const signals = base.flatMap((m) => m.mk.filter((x) => x.e >= 0.05).map((x) => ({ m, x }))).sort((a, b) => b.x.e - a.x.e);
+    const hero = signals[0];
+    const more = list.filter((m) => !hero || m.id !== hero.m.id).map((m) => ({ m, x: m.best })).sort((a, b) => b.x.e - a.x.e).slice(0, 5);
     const sorted = list.slice().sort(st.sort === 'ev' ? (a, b) => b.best.e - a.best.e : st.sort === 'conf' ? (a, b) => b.r.conf - a.r.conf : (a, b) => a.t.localeCompare(b.t));
-    const avgConf = Math.round(list.reduce((s, m) => s + Math.min(m.r.conf, 95), 0) / (list.length || 1));
-    const n = 16, xn = xnames(n);
-    const movers = all.slice().sort((a, b) => Math.abs(b.drift) - Math.abs(a.drift)).slice(0, 5);
-    const mvMax = Math.max(...movers.map((m) => Math.abs(m.drift)));
-    const R = D.record;
+    const avgConf = Math.round(base.reduce((s, m) => s + Math.min(m.r.conf, 95), 0) / (base.length || 1));
+    const n = 16, xn = xnames(n), R = D.record;
+    const movers = base.slice().sort((a, b) => Math.abs(b.drift) - Math.abs(a.drift)).slice(0, 5);
+    const mvMax = Math.max(0.01, ...movers.map((m) => Math.abs(m.drift)));
+    const fav = (m) => (m.r.H >= m.r.A ? [ab(m.h), m.r.H] : [ab(m.a), m.r.A]);
+
+    const heroHtml = hero ? (() => {
+      const { m, x } = hero, h = Charts.hist(x.o, m.drift, 3, n), fair = 1 / x.p, gap = (x.p - 1 / x.o) * 100;
+      return `<section class="glass card glow hero no-lift" aria-labelledby="heroH">
+        <div class="stack" style="gap:16px;position:relative;z-index:1">
+          <div class="row between"><span class="eyebrow"><span class="live-dot"></span>${t('sotd')}</span><span class="row" style="gap:8px"><span class="chip"><i style="width:6px;height:6px;border-radius:50%;background:${D.lgColor[m.lg]}"></i>${lgName(m.lg)}</span>${status(m)}<span class="num mute" style="font-size:12px">${m.t}</span></span></div>
+          <div class="vs">${crest(m, 'h', 'lg')}${crest(m, 'a', 'lg')}<div class="stack" style="gap:2px"><h2 id="heroH">${nm(m.h)} <span class="dim">–</span> ${nm(m.a)}</h2><span class="row" style="gap:8px">${kindTag(x.k)}<b style="font-family:var(--f-display);font-size:18px">${t('mk_' + x.k)}</b><span class="num mute">@ ${O(x.o)}</span></span></div></div>
+          <div class="metrics">
+            <div><span>${t('model')}</span><b class="pos">${pc(x.p)}%</b><small>${t('mModel')}</small></div>
+            <div><span>${t('marketImpl')}</span><b>${pc(1 / x.o)}%</b><small>${t('mMarket')}</small></div>
+            <div><span>${t('diff')}</span><b class="pos">+${gap.toFixed(1)}</b><small>${t('pp')}</small></div>
+            <div><span>${t('fair')} / ${t('oddsWord')}</span><b style="font-size:16px;white-space:nowrap"><span class="pos">${O(fair)}</span><span class="dim"> / </span>${O(x.o)}</b><small>EV <b class="pos num">${evTxt(x.e)}</b></small></div>
+          </div>
+          <p class="why" style="margin:0"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" style="flex:none;margin-top:2px"><path d="M12 3v3M5.6 5.6l2.1 2.1M3 12h3M18.4 5.6l-2.1 2.1M21 12h-3M9 18h6M10 21h4M12 8a4 4 0 00-2 7.5V17h4v-1.5A4 4 0 0012 8z"/></svg><span>${why(m, x)}</span></p>
+        </div>
+        <div class="stack" style="gap:12px;position:relative;z-index:1;justify-content:space-between">
+          <div class="row between"><div class="legend"><span><i style="--c:var(--cyan)"></i>${t('odds48')}</span><span><i class="dash" style="--c:var(--green)"></i>${t('fair')} ${O(fair)}</span></div><span class="ev hit" style="height:32px;font-size:14px;min-width:84px">${evTxt(x.e)}</span></div>
+          ${C.line({ series: [{ pts: h, color: 'var(--cyan)', area: true, name: t('mk_' + x.k) }], h: 170, min: Math.min(...h, fair) * 0.98, max: Math.max(...h, fair) * 1.02, hline: { v: fair, label: t('fair') + ' ' + O(fair), color: 'var(--green)' }, xl: [[0, '−48' + t('hShort')], [n - 1, t('now')]], xn, fmt: 'odds', aria: t('odds48') })}
+          <div class="row" style="gap:8px"><a class="btn btn-pro" style="flex:1" href="#match-${m.id}">${ico(IC.an, 15)}${t('openAnalysis')}</a><a class="btn" href="#compare-${m.id}">${ico(IC.vs, 15)}1v1</a><a class="btn" href="#live-${m.id}">${ico(IC.live, 15)}${t('liveShort')}</a>${star(m.id)}</div>
+        </div>
+      </section>`;
+    })() : '';
+
+    const qfBar = `<div class="qf" role="group" aria-label="${t('quickFilters')}">${Object.keys(QF).map((k) => `<button type="button" data-act="qf" data-arg="${k}" aria-pressed="${qf === k}">${k === 'live' ? '<span class="live-dot" style="width:6px;height:6px"></span>' : ''}${t('qf_' + k)}<span class="n">${base.filter(QF[k]).length}</span></button>`).join('')}</div>`;
 
     const kpis = `<div class="kpis" style="animation:rise .5s var(--ease) both">
-      <div class="kpi"><span>${t('kMatches')}</span><b>${list.length}</b><small>${t('kLeagues').replace('{n}', new Set(list.map((m) => m.lg)).size)}</small></div>
+      <div class="kpi"><span>${t('kMatches')}</span><b>${base.length}</b><small>${t('kLeagues').replace('{n}', new Set(base.map((m) => m.lg)).size)}</small></div>
       <div class="kpi"><span>${t('kSignals')}</span><b class="pos">${signals.length}</b><small>${signals[0] ? t('kBest') + ' ' + evTxt(signals[0].x.e) : '—'}</small></div>
       <div class="kpi"><span>${t('kConf')}</span><b>${avgConf}<span class="dim" style="font-size:13px">/100</span></b><small>${t('kConfSub')}</small></div>
       <div class="kpi"><span>${t('kClv')}</span><b class="cy">+${R.clv}%</b><small>Brier ${R.brier.toFixed(3)}</small></div>
     </div>`;
 
     const card = ({ m, x }, i) => {
-      const locked = !st.pro && i >= 2, h = Charts.hist(x.o, m.drift, i + 3, n), fair = 1 / x.p;
-      return `<article class="glass sig ${i === 0 ? 'card glow' : 'card'} ${locked ? 'locked' : ''}" style="animation-delay:${i * 0.07}s">
+      const locked = !st.pro && i >= 3, h = Charts.hist(x.o, m.drift, i + 3, n), fair = 1 / x.p, [fa, fp] = fav(m), hit = x.e >= 0.05;
+      return `<article class="glass sig card ${locked ? 'locked' : ''}" style="animation-delay:${i * 0.06}s">
         ${locked ? `<div class="gate"><span class="lock">PRO</span><b style="font-family:var(--f-display);font-size:15px">${t('lockedSig')}</b><button type="button" class="btn btn-pro btn-sm" data-act="pro">${t('unlockDemo')}</button></div>` : ''}
         <div class="row between"><span class="chip"><i style="width:6px;height:6px;border-radius:50%;background:${D.lgColor[m.lg]}"></i>${lgName(m.lg)}</span><span class="row" style="gap:8px">${status(m)}<span class="num mute" style="font-size:12px">${m.t}</span></span></div>
-        <div class="row between" style="flex-wrap:nowrap">
-          <div class="teams"><div style="display:flex;gap:5px">${crest(m, 'h', 'md')}${crest(m, 'a', 'md')}</div><div class="vs"><span>${nm(m.h)}</span><span class="mute" style="font-weight:500">${nm(m.a)}</span></div></div>
-          ${C.ring(Math.min(m.r.conf, 95) / 100, { size: 56, stroke: 4, big: Math.min(m.r.conf, 95), ticks: false, c1: 'var(--cyan-2)', c2: 'var(--cyan)' })}
-        </div>
+        <div class="teams" style="justify-content:space-between"><div class="teams"><div style="display:flex;gap:5px">${crest(m, 'h', 'md')}${crest(m, 'a', 'md')}</div><div class="vs"><span>${nm(m.h)}</span><span class="mute" style="font-weight:500">${nm(m.a)}</span></div></div>${m.derby ? `<span class="chip amb">${t('derby')}</span>` : ''}</div>
+        <div class="tags"><span class="tag ${x.k.length === 1 ? 'on' : ''}">1X2 <b>${fa} ${pc(fp, 0)}%</b></span><span class="tag ${['o25', 'u25'].includes(x.k) ? 'on' : ''}">xG <b>${(m.lh + m.la).toFixed(1)}</b></span><span class="tag ${['o25', 'u25'].includes(x.k) ? 'on' : ''}">2.5+ <b>${pc(m.r.o25, 0)}%</b></span><span class="tag ${hit ? 'on' : ''}">EV <b>${evTxt(x.e)}</b></span></div>
         <div class="mkt">
-          <div class="stack" style="gap:2px"><span class="mute" style="font-size:11px;font-weight:600">${t('signal')}</span><span class="name">${t('mk_' + x.k)}</span></div>
-          <div class="stack" style="gap:4px;align-items:flex-end"><span class="num" style="font-size:22px;font-weight:700">${O(x.o)}</span>${evB(x.e)}</div>
+          <div class="stack" style="gap:3px"><span class="row" style="gap:6px">${kindTag(x.k)}<span class="mute" style="font-size:11px;font-weight:600">${t('strongest')}</span></span><span class="name">${t('mk_' + x.k)}</span></div>
+          <div class="stack" style="gap:4px;align-items:flex-end"><span><span class="ml">${t('oddsWord')}</span><span class="num" style="font-size:20px;font-weight:700">${O(x.o)}</span></span><span><span class="ml">${t('fair')}</span><span class="num" style="color:var(--green);font-weight:600">${O(fair)}</span></span></div>
           <div class="duo" style="grid-column:1/-1;margin-top:8px">
-            <div class="row between" style="height:auto;background:none;font-size:11.5px;color:var(--mute);overflow:visible"><span>${t('model')} <b class="num" style="color:var(--green)">${pc(x.p)}%</b></span><span>${t('marketImpl')} <b class="num" style="color:var(--ink-2)">${pc(1 / x.o)}%</b></span></div>
+            <div class="row between" style="height:auto;background:none;font-size:11.5px;color:var(--mute);overflow:visible"><span>${t('model')} <b class="num" style="color:var(--green)">${pc(x.p)}%</b></span><span>${t('diff')} <b class="num" style="color:${hit ? 'var(--green)' : 'var(--ink-2)'}">${(x.p - 1 / x.o) * 100 >= 0 ? '+' : '−'}${Math.abs((x.p - 1 / x.o) * 100).toFixed(1)}</b></span><span>${t('marketImpl')} <b class="num" style="color:var(--ink-2)">${pc(1 / x.o)}%</b></span></div>
             <div><i style="width:${pc(x.p)}%;background:var(--grad-pos)"></i></div>
             <div><i style="width:${pc(1 / x.o)}%;background:rgba(255,255,255,.35);animation-delay:.15s"></i></div>
           </div>
         </div>
-        <div class="stack" style="gap:6px">
-          <div class="legend"><span><i style="--c:var(--cyan)"></i>${t('odds48')}</span><span><i class="dash" style="--c:var(--green)"></i>${t('fair')} ${O(fair)}</span></div>
-          ${C.spark(h, 'var(--cyan)', { h: 58, fair, xn, name: t('mk_' + x.k), aria: t('odds48'), min: Math.min(...h, fair) * 0.985, max: Math.max(...h, fair) * 1.015 })}
-        </div>
-        <div class="row" style="gap:8px"><a class="btn btn-sm" style="flex:1" href="#match-${m.id}">${ico(IC.an, 14)}${t('analysis')}</a><a class="btn btn-sm" href="#compare">${ico(IC.vs, 14)}1v1</a>${star(m.id)}</div>
+        ${C.spark(h, 'var(--cyan)', { h: 52, fair, xn, name: t('mk_' + x.k), aria: t('odds48'), min: Math.min(...h, fair) * 0.985, max: Math.max(...h, fair) * 1.015 })}
+        <div class="row" style="gap:8px"><a class="btn btn-sm" style="flex:1" href="#match-${m.id}">${ico(IC.an, 14)}${t('analysis')}</a><a class="btn btn-sm" href="#compare-${m.id}">${ico(IC.vs, 14)}1v1</a>${star(m.id)}</div>
       </article>`;
     };
 
@@ -92,12 +126,12 @@ window.Views = (() => {
       const h = Charts.hist(m.odds[0], m.drift, i + 11, n), fair = 1 / m.r.H, L = D.liveNow[m.id], b = m.best;
       return `<div class="mrow ${b.e >= 0.05 ? 'sigrow' : ''}" data-key="${m.id}" style="animation-delay:${0.03 * i}s">
         <div class="when"><b>${m.t}</b>${status(m)}</div>
-        <div class="tm"><div>${crest(m, 'h')}<span>${nm(m.h)}</span>${L ? `<span class="sc">${L.score[0]}</span>` : ''}</div><div>${crest(m, 'a')}<span class="mute">${nm(m.a)}</span>${L ? `<span class="sc">${L.score[1]}</span>` : ''}</div></div>
+        <div class="tm"><div>${crest(m, 'h')}<span>${nm(m.h)}</span>${L ? `<span class="sc">${L.score[0]}</span>` : ''}</div><div>${crest(m, 'a')}<span class="mute">${nm(m.a)}</span>${L ? `<span class="sc">${L.score[1]}</span>` : m.derby ? `<span class="chip amb" style="margin-left:auto;height:20px;font-size:10px">${t('derby')}</span>` : ''}</div></div>
         <div class="pr"><div class="lab"><span style="color:var(--home)">${pc(m.r.H, 0)}</span><span class="mute">${pc(m.r.D, 0)}</span><span style="color:var(--away)">${pc(m.r.A, 0)}</span></div>${tri(m.r)}</div>
         <div class="spk">${C.spark(h, 'var(--home)', { h: 38, fair, xn, name: '1 · ' + nm(m.h), aria: t('odds48'), min: Math.min(...h, fair) * 0.99, max: Math.max(...h, fair) * 1.01 })}</div>
-        <div class="bm right stack" style="gap:3px;align-items:flex-end"><span style="font-size:12.5px;font-weight:600">${t('mk_' + b.k)} <span class="num mute" style="font-weight:500">${O(b.o)}</span></span><span class="cmp"><b style="color:var(--green)">${pc(b.p)}</b>/<b style="color:var(--mute)">${pc(1 / b.o)}</b>%</span></div>
+        <div class="bm right stack" style="gap:3px;align-items:flex-end"><span class="row" style="gap:6px;flex-wrap:nowrap">${kindTag(b.k)}<span style="font-size:12.5px;font-weight:600">${t('mk_' + b.k)}</span></span><span class="cmp"><span class="ml">${t('model')}</span><b style="color:var(--green)">${pc(b.p)}</b><span class="ml" style="margin-left:4px">${t('marketImpl')}</span><b style="color:var(--mute)">${pc(1 / b.o)}</b></span><span class="cmp"><span class="ml">${t('fair')}</span><b style="color:var(--green)">${O(1 / b.p)}</b><span class="ml" style="margin-left:4px">${t('oddsWord')}</span><b>${O(b.o)}</b></span></div>
         <div class="evc right">${evB(b.e)}</div>
-        <div class="acts"><a class="ibtn" href="#match-${m.id}" data-tip="${t('analysis')}" aria-label="${t('analysis')}">${ico(IC.an)}</a><a class="ibtn" href="#compare" data-tip="1v1" aria-label="1v1">${ico(IC.vs)}</a><a class="ibtn" href="#live" data-tip="${t('liveShort')}" aria-label="${t('liveShort')}" style="${m.st === 'live' ? 'color:var(--green);border-color:rgba(52,245,176,.4)' : ''}">${ico(IC.live)}</a></div>
+        <div class="acts"><a class="ibtn" href="#match-${m.id}" data-tip="${t('analysis')}" aria-label="${t('analysis')}">${ico(IC.an)}</a><a class="ibtn" href="#compare-${m.id}" data-tip="1v1" aria-label="1v1">${ico(IC.vs)}</a><a class="ibtn" href="#live-${m.id}" data-tip="${t('liveShort')}" aria-label="${t('liveShort')}" style="${m.st === 'live' ? 'color:var(--green);border-color:rgba(52,245,176,.4)' : ''}">${ico(IC.live)}</a></div>
       </div>`;
     };
 
@@ -106,12 +140,13 @@ window.Views = (() => {
       <div class="stack" style="gap:6px"><span class="eyebrow"><span class="live-dot"></span>${t('updated')}</span><h1>${t('dashTitle')}</h1></div>
       <span class="mute" style="font-size:13px">${t('today')}</span>
     </div>
+    ${heroHtml}
     ${kpis}
-
+    ${qfBar}
     <section aria-labelledby="sigH">
-      <div class="sec-h"><div class="row" style="gap:10px"><h2 id="sigH">${t('topSignals')}</h2><span class="chip pos">EV ≥ +5%</span><span class="sub">${t('sigSub').replace('{n}', signals.length)}</span></div>
+      <div class="sec-h"><div class="row" style="gap:10px"><h2 id="sigH">${t('moreSignals')}</h2><span class="sub">${t('moreSub')}</span></div>
         <div class="row" style="gap:6px"><button type="button" class="ibtn" data-act="car" data-arg="-1" aria-label="${t('prev')}">${ico(IC.l)}</button><button type="button" class="ibtn" data-act="car" data-arg="1" aria-label="${t('next')}">${ico(IC.r)}</button></div></div>
-      ${signals.length ? `<div class="car" id="car" tabindex="0" aria-label="${t('topSignals')}">${signals.map(card).join('')}</div>` : `<div class="glass empty">${t('noSignals')}</div>`}
+      ${more.length ? `<div class="car" id="car" tabindex="0" aria-label="${t('moreSignals')}">${more.map(card).join('')}</div>` : `<div class="glass empty">${t('noSignals')}</div>`}
     </section>
 
     <div class="board">
@@ -120,15 +155,15 @@ window.Views = (() => {
           <div class="seg" role="group" aria-label="${t('sortBy')}">${['time', 'ev', 'conf'].map((k) => `<button type="button" data-act="sort" data-arg="${k}" aria-pressed="${st.sort === k}">${t('sort_' + k)}</button>`).join('')}</div></div>
         <div class="mlist">
           <div class="mhead"><span>${t('colTime')}</span><span>${t('match')}</span><span>1 · X · 2 %</span><span>${t('colOdds')}</span><span>${t('colBest')}</span><span>EV</span><span style="text-align:right">${t('colAct')}</span></div>
-          ${sorted.length ? sorted.map(row).join('') : `<div class="empty">${t('noMatchesLg')}</div>`}
+          ${sorted.length ? sorted.map(row).join('') : `<div class="empty">${t('noMatchesQf')}</div>`}
         </div>
       </section>
 
       <aside class="stack" style="gap:16px">
         <section class="glass side-card" style="animation:rise .5s .15s var(--ease) both">
-          <div class="sec-h" style="margin-bottom:8px"><h2>${t('movers')}</h2><span class="sub">48ч</span></div>
+          <div class="sec-h" style="margin-bottom:8px"><h2>${t('movers')}</h2><span class="sub">48${t('hShort')}</span></div>
           ${movers.map((m) => { const d = -m.drift / (1 + m.drift) * 100, up = d > 0; return `<a class="mover" href="#match-${m.id}" style="color:inherit;text-decoration:none"><span style="font-weight:600">${nm(m.h)} <span class="mute" style="font-weight:500">– ${nm(m.a)}</span></span>
-            <span style="display:flex;justify-content:${up ? 'flex-start' : 'flex-end'};height:6px;border-radius:3px;background:rgba(255,255,255,.05);overflow:hidden"><i style="display:block;width:${(Math.abs(m.drift) / mvMax) * 100}%;border-radius:3px;background:${up ? 'var(--amber)' : 'var(--cyan)'};animation:grow .9s var(--ease) both;transform-origin:${up ? 'left' : 'right'}"></i></span>
+            <span class="track" style="display:flex;justify-content:${up ? 'flex-start' : 'flex-end'};height:6px;overflow:hidden"><i class="gbar ${up ? '' : 'a rev'}" style="width:${(Math.abs(m.drift) / mvMax) * 100}%;height:6px;${up ? 'background:linear-gradient(90deg,rgba(255,181,71,.3),var(--amber));box-shadow:0 0 12px -3px rgba(255,181,71,.6)' : ''}"></i></span>
             <b class="num" style="text-align:right;font-size:12.5px;color:${up ? 'var(--amber)' : 'var(--cyan)'}">${up ? '▲' : '▼'}${Math.abs(d).toFixed(1)}%</b></a>`; }).join('')}
           <p class="dim" style="font-size:11.5px;margin:10px 0 0">${t('moversNote')}</p>
         </section>
@@ -178,7 +213,7 @@ window.Views = (() => {
     </section>
     <div class="row between">
       <div class="seg" role="group" aria-label="${t('viewMode')}">${modes.map((x) => `<button type="button" data-act="mode" data-arg="${x}" aria-pressed="${mode === x}">${t('mode_' + x)}${x === 'pro' ? ' <span class="lock">PRO</span>' : ''}</button>`).join('')}</div>
-      <a class="btn btn-sm" href="#compare">${t('open1v1')} →</a>
+      <a class="btn btn-sm" href="#compare-${m.id}">${t('open1v1')} →</a>
     </div>`;
 
     const quick = `
@@ -204,22 +239,20 @@ window.Views = (() => {
       <section class="card"><div class="card-h"><h2>${t('teamProfile')}</h2><span class="row" style="gap:10px;font-size:12px"><span class="row" style="gap:5px"><i style="width:10px;height:3px;background:var(--home);display:inline-block"></i>${ab(m.h)}</span><span class="row" style="gap:5px"><i style="width:10px;height:3px;background:var(--away);display:inline-block"></i>${ab(m.a)}</span></span></div>
         <div style="max-width:340px;margin:0 auto">${C.radar(dp.radar.axes.map((x) => t('ax_' + x)), dp.radar.a, dp.radar.b, { names: [nm(m.h), nm(m.a)] })}</div>
       </section>
-      <section class="card"><div class="card-h"><h2>${t('xgTrend')}</h2>${sample}</div>
+      <section class="card"><div class="card-h"><h2>${t('xgTrend')}</h2>${sample()}</div>
         ${C.line({ series: [{ pts: dp.xg[0], color: 'var(--home)', area: true, name: nm(m.h) }, { pts: dp.xg[1], color: 'var(--away)', area: true, name: nm(m.a) }], h: 200, min: 1, max: 2.1, xl: [[0, t('m10')], [9, t('last')]], xn: dp.xg[0].map((_, i) => t('game') + ' ' + (i + 1)), fmt: 'num', aria: t('xgTrend') })}
       </section>
       <section class="card"><div class="card-h"><h2>${t('goalTiming')}</h2><span class="mute">${t('perBucket')}</span></div>
         <div class="stack" style="gap:9px">${['0–15', '16–30', '31–45', '46–60', '61–75', '76–90+'].map((b, i) => `<div style="display:grid;grid-template-columns:58px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;font-size:12px"><span class="num mute">${b}'</span>
-          <div style="display:flex;justify-content:flex-end"><i style="display:block;height:14px;border-radius:7px 3px 3px 7px;background:var(--home);width:${(timeA[i] / tmax) * 100}%;transform-origin:right;animation:grow .8s ${i * 0.05}s var(--ease) both"></i></div>
-          <div><i style="display:block;height:14px;border-radius:3px 7px 7px 3px;background:var(--away);width:${(timeB[i] / tmax) * 100}%;animation:grow .8s ${i * 0.05}s var(--ease) both;transform-origin:left"></i></div></div>`).join('')}
+          <div class="track" style="display:flex;justify-content:flex-end;height:14px"><i class="gbar h rev" style="height:14px;width:${(timeA[i] / tmax) * 100}%;background:linear-gradient(270deg,var(--home),rgba(91,95,224,.25));animation-delay:${i * 0.05}s" title="${nm(m.h)} ${timeA[i].toFixed(2)}"></i></div>
+          <div class="track" style="height:14px"><i class="gbar a" style="height:14px;width:${(timeB[i] / tmax) * 100}%;background:linear-gradient(90deg,var(--away),rgba(30,143,214,.25));animation-delay:${i * 0.05}s" title="${nm(m.a)} ${timeB[i].toFixed(2)}"></i></div></div>`).join('')}
           <div class="row between mute" style="font-size:12px;padding-left:66px"><span>← ${nm(m.h)}</span><span>${nm(m.a)} →</span></div></div>
       </section>
       <section class="card"><div class="card-h"><h2>${t('zones')}</h2><span class="mute">${t('zonesSub')}</span></div>
-        ${[['a', m.h, 'var(--home)'], ['b', m.a, 'var(--away)']].map(([k, tm, c]) => `<div class="stack" style="gap:6px;margin-bottom:12px"><span style="font-size:13px;font-weight:600">${nm(tm)}</span>
-          <div style="display:grid;grid-template-columns:${dp.zones[k].map((z) => z + 'fr').join(' ')};gap:4px">${dp.zones[k].map((z, i) => `<div style="height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:13px;background:${c};opacity:${0.35 + z / 80};color:#070A10;font-weight:700" class="num">${z}%</div>`).join('')}</div></div>`).join('')}
-        <div class="row between mute" style="font-size:12px"><span>${t('left')}</span><span>${t('centre')}</span><span>${t('right')}</span></div>
+        ${C.pitchHeatmap(dp.zones.a, dp.zones.b, { homeName: nm(m.h), awayName: nm(m.a), labels: [t('left'), t('centre'), t('right')], homeColor: '#8C8FFF', awayColor: '#3BC9F5' })}
       </section>
       <section class="card"><div class="card-h"><h2>${t('volConf')}</h2></div>
-        ${[['confidence', Math.min(r.conf, 95), 'var(--green)', t('confLine')], ['volatility', m.vol, m.vol >= 60 ? 'var(--amber)' : 'var(--cyan)', t('volLine')]].map(([k, v, c, line]) => `<div class="stack" style="gap:6px;margin-bottom:16px"><div class="row between"><b>${t(k)}</b><span class="num" style="color:${c};font-size:20px">${v}<span class="dim" style="font-size:12px">/100</span></span></div>
+        ${[['confidence', Math.min(r.conf, 95), 'var(--green)', t('confLine')], ['volatility', m.vol, m.vol >= 60 ? 'var(--amber)' : 'var(--cyan)', t('volLine')]].map(([k, v, c, line]) => `<div class="stack" style="gap:6px;margin-bottom:16px"><div class="row between"><b style="text-transform:capitalize">${t(k)}</b><span class="num" style="color:${c};font-size:20px">${v}<span class="dim" style="font-size:12px">/100</span></span></div>
           <div style="display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px">${Array.from({ length: 20 }, (_, i) => `<i style="height:16px;border-radius:3px;background:${i < v / 5 ? c : 'rgba(255,255,255,.07)'};animation:rise .4s ${i * 0.02}s both"></i>`).join('')}</div><span class="mute" style="font-size:13px">${line}</span></div>`).join('')}
       </section>
     </div>`;
@@ -243,7 +276,7 @@ window.Views = (() => {
         </div>
       </section>
       <section class="card"><div class="card-h"><h2>${t('fcShift')}</h2><span class="mute">${t('mk_h')}</span></div>
-        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px">${vers.map(([k, vr], i) => { const prev = i ? vers[i - 1][1].H : null, d = prev == null ? null : vr.H - prev; return `<div class="stack" style="gap:4px;padding:12px;border-radius:14px;background:var(--surf);border:1px solid ${i === vers.length - 1 ? 'rgba(46,230,166,.35)' : 'var(--line)'}"><span class="mute" style="font-size:12px">${t('v_' + k)}</span><span class="num" style="font-size:20px">${pc(vr.H)}%</span>${d == null ? '<span class="dim" style="font-size:12px">—</span>' : `<span class="num ${d >= 0 ? 'pos' : 'red'}" style="font-size:12px">${d >= 0 ? '▲' : '▼'} ${Math.abs(d * 100).toFixed(1)}</span>`}</div>`; }).join('')}</div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px">${vers.map(([k, vr], i) => { const prev = i ? vers[i - 1][1].H : null, d = prev == null ? null : vr.H - prev; return `<div class="stack" style="gap:4px;padding:12px;border-radius:14px;background:var(--surf);border:1px solid ${i === vers.length - 1 ? 'rgba(52,245,176,.35)' : 'var(--line)'};${i === vers.length - 1 ? 'background:linear-gradient(180deg,rgba(52,245,176,.10),rgba(52,245,176,.02))' : ''}"><span class="mute" style="font-size:12px">${t('v_' + k)}</span><span class="num" style="font-size:20px">${pc(vr.H)}%</span><span class="track" style="height:5px"><i class="gbar ${i === vers.length - 1 ? 'g' : 'h'}" style="height:5px;width:${pc(vr.H)}%"></i></span>${d == null ? '<span class="dim" style="font-size:12px">—</span>' : `<span class="num ${d >= 0 ? 'pos' : 'red'}" style="font-size:12px">${d >= 0 ? '▲' : '▼'} ${Math.abs(d * 100).toFixed(1)}</span>`}</div>`; }).join('')}</div>
         ${pick ? `<div class="row between" style="margin-top:14px;padding:12px;border-radius:14px;background:var(--pos-bg);border:1px solid rgba(46,230,166,.3)"><span style="font-size:14px">${t('clvLine').replace('{o}', O(pick.odds)).replace('{c}', O(pick.close))}</span><b class="num pos" style="font-size:18px">+${((pick.odds / pick.close - 1) * 100).toFixed(1)}%</b></div>` : ''}
       </section>
       <section class="card" style="display:flex;flex-direction:column;gap:12px"><div class="card-h" style="margin:0"><h2>${t('chatTitle')}</h2><span class="chip cy">${t('chatScope')}</span></div>
@@ -266,50 +299,54 @@ window.Views = (() => {
   }
 
   /* ---------------- 1v1 COMPARE + WHAT-IF ---------------- */
-  function compare() {
-    const st = S(), m = byId('ars-che'), dp = D.deep['ars-che'], sim = st.sim;
+  const picker = (route, cur) => `<label class="picker"><span class="sr">${t('pickMatch')}</span><select data-nav="${route}" aria-label="${t('pickMatch')}">${enriched().map((x) => `<option value="${x.id}" ${x.id === cur ? 'selected' : ''}>${nm(x.h)} – ${nm(x.a)} · ${x.t}</option>`).join('')}</select></label>`;
+  function compare(id) {
+    const st = S(), m = byId(id) || byId('ars-che'), dp = deepFor(m), sim = st.sim, stats = D.statsFor(m);
     let lh = m.lh * sim.ha / 100, la = m.la * sim.aa / 100;
     // baseline λ already reflects each player's default status (p.st); apply only the change
     dp.players.forEach((p) => {
-      const v = sim.pl[p.id], fit = v / 100;
-      let f;
-      if (p.st === 1) f = v === 0 ? 1 - p.imp : 1 - p.imp * (1 - fit) * 0.5; // attacker of `side` weakened
-      else f = v === 0 ? 1 : 1 / (1 + p.imp * fit);                          // absent defender returns → `side` scores less
+      const v = sim.pl[p.id] ?? (p.st ? 100 : 0), fit = v / 100;
+      const f = p.st === 1 ? (v === 0 ? 1 - p.imp : 1 - p.imp * (1 - fit) * 0.5) : (v === 0 ? 1 : 1 / (1 + p.imp * fit));
       if (p.side === 'h') lh *= f; else la *= f;
     });
     const base = m.r, nr = M.predict(lh, la);
-    const rows = dp.cmp;
     const delta = (a, b) => { const d = (a - b) * 100; return `<span class="num ${Math.abs(d) < 0.05 ? 'dim' : d > 0 ? 'pos' : 'red'}" style="font-size:12px">${Math.abs(d) < 0.05 ? '±0.0' : (d > 0 ? '▲' : '▼') + Math.abs(d).toFixed(1)}</span>`; };
+    const tab = st.cmpTab || 'tactics';
+    const rows = tab === 'context' ? stats.context : stats[tab];
+    const bar = ([k, a, b, better, unit = ''], i) => {
+      const tot = a + b || 1, aw = (a / tot) * 100, aWin = a === b ? null : better === 'high' ? a > b : a < b;
+      return `<div class="stack" style="gap:6px"><div class="row between" style="font-size:13px;flex-wrap:nowrap"><b class="num" style="color:${aWin ? 'var(--home)' : 'var(--ink-2)'};font-size:15px">${a}${unit}</b><span class="mute" style="text-align:center">${t('c_' + k)}<span class="dim" style="font-size:11px"> · ${t(better === 'high' ? 'hiBetter' : 'loBetter')}</span></span><b class="num" style="color:${aWin === false ? 'var(--away)' : 'var(--ink-2)'};font-size:15px">${b}${unit}</b></div>
+        <div style="display:flex;gap:4px;height:10px"><span class="track" style="flex:${aw};display:flex;justify-content:flex-end"><i class="gbar h rev" style="width:100%;height:10px;opacity:${aWin ? 1 : 0.35};background:linear-gradient(270deg,var(--home),rgba(91,95,224,.25));animation-delay:${i * 0.05}s"></i></span><span class="track" style="flex:${100 - aw}"><i class="gbar a" style="width:100%;height:10px;opacity:${aWin === false ? 1 : 0.35};animation-delay:${i * 0.05}s"></i></span></div></div>`;
+    };
+    const formRow = `<div class="stack" style="gap:8px"><span class="mute" style="font-size:13px;text-align:center">${t('c_form')}</span><div class="row between">${[0, 1].map((k) => `<span class="row" style="gap:4px">${stats.form[k].map((x) => `<span class="num" style="width:24px;height:24px;border-radius:7px;display:inline-grid;place-items:center;font-size:11px;background:${x === 'W' ? 'rgba(52,245,176,.18)' : x === 'L' ? 'rgba(255,93,108,.18)' : 'rgba(255,255,255,.06)'};color:${x === 'W' ? 'var(--green)' : x === 'L' ? 'var(--red)' : 'var(--ink-2)'}">${t('f' + x)}</span>`).join('')}</span>`).join('')}</div></div>`;
     return `
-    <div class="row between" style="align-items:flex-end"><div class="stack" style="gap:4px"><h1>${t('cmpTitle')}</h1><span class="mute">${lgName(m.lg)} · ${nm(m.h)} – ${nm(m.a)}</span></div>${sample}</div>
-    <section class="card glass" style="padding:0;overflow:hidden">
+    <div class="row between" style="align-items:flex-end"><div class="stack" style="gap:4px"><h1>${t('cmpTitle')}</h1><span class="mute">${lgName(m.lg)} · ${m.t}</span></div><div class="row">${picker('compare', m.id)}${sample()}</div></div>
+    <section class="card glass no-lift" style="padding:0;overflow:hidden">
       <div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch">
-        <div class="row" style="gap:14px;padding:20px;background:linear-gradient(90deg,rgba(139,147,255,.22),transparent);clip-path:polygon(0 0,100% 0,92% 100%,0 100%)">${crest(m, 'h', 'lg')}<div class="stack" style="gap:0"><span class="mute" style="font-size:12px">${t('teamA')}</span><b style="font-family:var(--f-head);font-size:clamp(18px,2.4vw,26px)">${nm(m.h)}</b></div></div>
-        <div class="stack" style="align-items:center;justify-content:center;padding:0 6px"><span style="font-family:var(--f-head);font-weight:800;font-size:28px;font-style:italic;color:var(--ink2)">VS</span></div>
-        <div class="row" style="gap:14px;padding:20px;justify-content:flex-end;background:linear-gradient(270deg,rgba(34,211,238,.2),transparent);clip-path:polygon(8% 0,100% 0,100% 100%,0 100%)"><div class="stack" style="gap:0;align-items:flex-end"><span class="mute" style="font-size:12px">${t('teamB')}</span><b style="font-family:var(--f-head);font-size:clamp(18px,2.4vw,26px)">${nm(m.a)}</b></div>${crest(m, 'a', 'lg')}</div>
+        <div class="row" style="gap:14px;padding:20px;flex-wrap:nowrap;background:linear-gradient(90deg,rgba(140,143,255,.22),transparent);clip-path:polygon(0 0,100% 0,92% 100%,0 100%)">${crest(m, 'h', 'lg')}<div class="stack" style="gap:0"><span class="mute" style="font-size:12px">${t('teamA')}</span><b style="font-family:var(--f-display);font-size:clamp(17px,2.4vw,26px)">${nm(m.h)}</b></div></div>
+        <div class="stack" style="align-items:center;justify-content:center;padding:0 6px;gap:2px"><span style="font-family:var(--f-display);font-weight:800;font-size:28px;font-style:italic;color:var(--ink-2)">VS</span><span class="num mute" style="font-size:11px">${pc(base.H, 0)}·${pc(base.D, 0)}·${pc(base.A, 0)}</span></div>
+        <div class="row" style="gap:14px;padding:20px;flex-wrap:nowrap;justify-content:flex-end;background:linear-gradient(270deg,rgba(59,201,245,.2),transparent);clip-path:polygon(8% 0,100% 0,100% 100%,0 100%)"><div class="stack" style="gap:0;align-items:flex-end"><span class="mute" style="font-size:12px">${t('teamB')}</span><b style="font-family:var(--f-display);font-size:clamp(17px,2.4vw,26px)">${nm(m.a)}</b></div>${crest(m, 'a', 'lg')}</div>
       </div>
     </section>
     <div class="grid g2">
-      <section class="card"><div class="card-h"><h2>${t('advBench')}</h2><span class="mute">${t('last10')}</span></div>
-        <div class="stack" style="gap:14px">${rows.map(([k, a, b, better], i) => { const tot = a + b || 1, aw = (a / tot) * 100, aWin = better === 'high' ? a > b : a < b;
-          return `<div class="stack" style="gap:6px"><div class="row between" style="font-size:13px"><b class="num" style="color:${aWin ? 'var(--home)' : 'var(--ink2)'}">${a}${k === 'tilt' ? '%' : ''}</b><span class="mute">${t('c_' + k)}</span><b class="num" style="color:${!aWin ? 'var(--away)' : 'var(--ink2)'}">${b}${k === 'tilt' ? '%' : ''}</b></div>
-          <div style="display:flex;gap:3px;height:8px"><i style="display:block;width:${aw}%;border-radius:4px;background:${aWin ? 'var(--home)' : 'rgba(139,147,255,.35)'};transform-origin:right;animation:grow .9s ${i * 0.05}s var(--ease) both"></i><i style="display:block;width:${100 - aw}%;border-radius:4px;background:${!aWin ? 'var(--away)' : 'rgba(34,211,238,.3)'};transform-origin:left;animation:grow .9s ${i * 0.05}s var(--ease) both"></i></div></div>`; }).join('')}</div>
-        <p class="dim" style="font-size:12px;margin:12px 0 0">${t('cmpNote')}</p>
+      <section class="card no-lift"><div class="card-h"><h2>${t('advBench')}</h2><span class="mute">${t('last10')}</span></div>
+        <div class="seg" role="tablist" style="margin-bottom:16px">${['tactics', 'shots', 'context'].map((k) => `<button type="button" role="tab" data-act="cmpTab" data-arg="${k}" aria-pressed="${tab === k}" aria-selected="${tab === k}">${t('tab_' + k)}</button>`).join('')}</div>
+        <div class="stack" style="gap:16px" role="tabpanel">${rows.map(bar).join('')}${tab === 'context' ? formRow : ''}</div>
       </section>
 
-      <section class="card hot locked" style="display:flex;flex-direction:column;gap:14px">
+      <section class="card hot locked no-lift" style="display:flex;flex-direction:column;gap:14px">
         ${gate('proSim')}
         <div class="card-h" style="margin:0"><h2>${t('whatIf')}</h2><button type="button" class="btn btn-sm" data-act="simReset">${t('reset')}</button></div>
         <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center">
-          ${[['win1', nr.H, base.H, 'var(--home)'], ['draw', nr.D, base.D, 'var(--ink2)'], ['win2', nr.A, base.A, 'var(--away)']].map(([k, p, b, c]) => `<div class="stack" style="gap:2px;padding:12px 6px;border-radius:14px;background:var(--surf)"><span class="mute" style="font-size:12px">${t(k)}</span><b class="num" style="font-size:22px;color:${c}">${pc(p)}%</b>${delta(p, b)}</div>`).join('')}
+          ${[['win1', nr.H, base.H, 'var(--home)'], ['draw', nr.D, base.D, 'var(--ink-2)'], ['win2', nr.A, base.A, 'var(--away)']].map(([k, p, b, c]) => `<div class="stack" style="gap:2px;padding:12px 6px;border-radius:14px;background:var(--surf);border:1px solid var(--edge)"><span class="mute" style="font-size:12px">${t(k)}</span><b class="num" style="font-size:22px;color:${c}">${pc(p)}%</b><span class="row" style="gap:4px;justify-content:center"><span class="ml">${t('vsBase')}</span>${delta(p, b)}</span></div>`).join('')}
         </div>
         ${tri(nr)}
-        <div class="row between" style="font-size:13px"><span class="mute">${t('xgExp')}</span><b class="num">${lh.toFixed(2)} : ${la.toFixed(2)}</b><span class="mute">${t('mk_o25')}</span><b class="num">${pc(nr.o25)}%</b>${delta(nr.o25, base.o25)}</div>
-        ${[['ha', t('atkA'), 'var(--home)'], ['aa', t('atkB'), 'var(--away)']].map(([k, l, c]) => `<label class="field" for="sim_${k}" style="color:var(--ink2)"><span class="row between"><span>${l}</span><b class="num">${sim[k]}%</b></span><input id="sim_${k}" type="range" min="70" max="130" value="${sim[k]}" data-in="sim_${k}" style="--c:${c};--p:${((sim[k] - 70) / 60) * 100}%;margin:4px 0"></label>`).join('')}
-        <div class="stack" style="gap:8px">${dp.players.map((p) => { const v = sim.pl[p.id], c = p.team === 'a' ? 'var(--home)' : 'var(--away)'; return `<div class="stack" style="gap:6px;padding:12px;border-radius:14px;background:var(--surf);border:1px solid ${v === 0 ? 'rgba(242,84,91,.35)' : 'var(--line)'}">
-          <div class="row between" style="flex-wrap:nowrap"><div class="stack" style="gap:0"><span style="font-size:14px;font-weight:600"><span style="color:${c}">${p.team === 'a' ? ab(m.h) : ab(m.a)}</span> · ${t('pl_' + p.role)}</span><span class="mute" style="font-size:12px">${t('impact')} ${p.side === 'h' ? '' : ''}${(p.imp * 100).toFixed(0)}% ${t('impactOn')} ${p.side === 'h' ? ab(m.h) : ab(m.a)} xG</span></div>
+        <div class="row between" style="font-size:13px"><span><span class="ml">${t('xgExp')}</span><b class="num">${lh.toFixed(2)} : ${la.toFixed(2)}</b></span><span><span class="ml">${t('mk_o25')}</span><b class="num">${pc(nr.o25)}%</b> ${delta(nr.o25, base.o25)}</span></div>
+        ${[['ha', t('atkA').replace('{t}', nm(m.h)), 'var(--home)'], ['aa', t('atkB').replace('{t}', nm(m.a)), 'var(--away)']].map(([k, l, c]) => `<label class="field" for="sim_${k}" style="color:var(--ink-2)"><span class="row between"><span>${l}</span><b class="num">${sim[k]}%</b></span><input id="sim_${k}" type="range" min="70" max="130" value="${sim[k]}" data-in="sim_${k}" style="--c:${c};--p:${((sim[k] - 70) / 60) * 100}%;margin:4px 0"></label>`).join('')}
+        ${dp.players.length ? `<div class="stack" style="gap:8px">${dp.players.map((p) => { const v = sim.pl[p.id] ?? 100, c = p.team === 'a' ? 'var(--home)' : 'var(--away)'; return `<div class="stack" style="gap:6px;padding:12px;border-radius:14px;background:var(--surf);border:1px solid ${v === 0 ? 'rgba(255,93,108,.35)' : 'var(--edge)'}">
+          <div class="row between" style="flex-wrap:nowrap"><div class="stack" style="gap:0"><span style="font-size:14px;font-weight:600"><span style="color:${c}">${p.team === 'a' ? ab(m.h) : ab(m.a)}</span> · ${t('pl_' + p.role)}</span><span class="mute" style="font-size:12px">${t('impact')} ${(p.imp * 100).toFixed(0)}% ${t('impactOn')} ${p.side === 'h' ? ab(m.h) : ab(m.a)} xG</span></div>
           <button type="button" class="switch" data-act="plToggle" data-arg="${p.id}" aria-pressed="${v > 0}" aria-label="${t('available')}"></button></div>
-          ${v > 0 ? `<label class="field" for="fit_${p.id}" style="font-size:12px"><span class="row between"><span>${t('fitness')}</span><b class="num" style="color:var(--ink)">${v}%</b></span><input id="fit_${p.id}" type="range" min="40" max="100" step="5" value="${v}" data-in="fit_${p.id}" style="--c:${c};--p:${((v - 40) / 60) * 100}%;margin:2px 0"></label>` : `<span class="chip red" style="align-self:flex-start">${t('out')}</span>`}</div>`; }).join('')}</div>
+          ${v > 0 ? `<label class="field" for="fit_${p.id}" style="font-size:12px"><span class="row between"><span>${t('fitness')}</span><b class="num" style="color:var(--ink)">${v}%</b></span><input id="fit_${p.id}" type="range" min="40" max="100" step="5" value="${v}" data-in="fit_${p.id}" style="--c:${c};--p:${((v - 40) / 60) * 100}%;margin:2px 0"></label>` : `<span class="chip red" style="align-self:flex-start">${t('out')}</span>`}</div>`; }).join('')}</div>` : `<p class="mute" style="margin:0;font-size:13px">${t('noPlayers')}</p>`}
         <button type="button" class="btn" data-act="aiRerun"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 11-2.3-5.7M20 4v5h-5"/></svg>${t('aiRerun')}</button>
         <span class="dim" style="font-size:12px">${t('simNote')}</span>
       </section>
@@ -317,8 +354,8 @@ window.Views = (() => {
   }
 
   /* ---------------- LIVE RADAR ---------------- */
-  function liveState(min) {
-    const m = byId('ars-che'), ev = D.live.events.filter((e) => e[0] <= min);
+  function liveState(min, id = 'ars-che') {
+    const m = byId(id) || byId('ars-che'), script = D.liveFor(m), ev = script.events.filter((e) => e[0] <= min);
     let gh = 0, ga = 0, red = false;
     ev.forEach(([, k, s]) => { if (k === 'goal') s === 'h' ? gh++ : ga++; if (k === 'red') red = true; });
     const rem = Math.max(0, (93 - min) / 93);
@@ -329,22 +366,23 @@ window.Views = (() => {
     let H = 0, Dr = 0, o25 = 0;
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const v = P(i, lh) * P(j, la), fh = gh + i, fa = ga + j; if (fh > fa) H += v; else if (fh === fa) Dr += v; if (fh + fa > 2) o25 += v; }
     const none = Math.exp(-(lh + la));
-    return { gh, ga, red, H, D: Dr, A: 1 - H - Dr, o25, nextH: (1 - none) * (lh / (lh + la || 1)), nextA: (1 - none) * (la / (lh + la || 1)), none, ev };
+    return { gh, ga, red, H, D: Dr, A: 1 - H - Dr, o25, nextH: (1 - none) * (lh / (lh + la || 1)), nextA: (1 - none) * (la / (lh + la || 1)), none, ev, script };
   }
-  function live() {
-    const st = S(), m = byId('ars-che'), min = st.live.min, ls = liveState(min);
+  function live(id) {
+    const st = S(), m = byId(id) || byId('ars-che'), min = st.live.min, ls = liveState(min, m.id);
     const steps = []; for (let x = 0; x <= Math.max(min, 1); x += 3) steps.push(x); if (steps[steps.length - 1] !== min) steps.push(min);
-    const series = steps.map((x) => liveState(x));
-    const evMarkers = D.live.events.filter((e) => e[0] <= min).map(([mm, k, s]) => ({ i: steps.findIndex((x) => x >= mm), label: `${mm}' ${k === 'goal' ? t('goal') : t('redCard')}`, color: k === 'goal' ? 'var(--green)' : 'var(--red)' }));
-    const pre = [2.3, 2.28, 2.27, 2.24, 2.22, 2.2, 2.18, 2.12, 2.1, 2.08, 2.06, 2.05];
-    const press = D.live.pressure, pi = Math.min(press.length - 1, Math.floor(min / 5)), mom = press[pi];
-    const d = D.deep['ars-che'], pick = d.pick;
-    const fcs = [...d.versions.map(([k, a, b]) => [k, M.predict(a, b).H]), ['live', ls.H]];
+    const series = steps.map((x) => liveState(x, m.id));
+    const evMarkers = ls.script.events.filter((e) => e[0] <= min).map(([mm, k]) => ({ i: steps.findIndex((x) => x >= mm), label: `${mm}' ${k === 'goal' ? t('goal') : t('redCard')}`, color: k === 'goal' ? 'var(--green)' : 'var(--red)' }));
+    const pre = Charts.hist(m.odds[0], m.drift, 7, 12), fairH = 1 / m.r.H;
+    const press = ls.script.pressure, pi = Math.min(press.length - 1, Math.floor(min / 5)), mom = press[pi];
+    const dp = deepFor(m), pick = dp.pick;
+    const fcs = [...dp.versions.map(([k, a, b]) => [k, M.predict(a, b).H]), ['live', ls.H]];
+    const clvP = pick ? pick.odds / pick.close - 1 : pre[0] / pre[pre.length - 1] - 1;
     return `
-    <div class="row between" style="align-items:flex-end"><div class="stack" style="gap:4px"><h1>${t('liveTitle')}</h1><span class="mute">${t('liveSub')}</span></div>${sample}</div>
+    <div class="row between" style="align-items:flex-end"><div class="stack" style="gap:4px"><h1>${t('liveTitle')}</h1><span class="mute">${t('liveSub')}</span></div><div class="row">${picker('live', m.id)}${sample()}</div></div>
     <div class="locked" style="display:flex;flex-direction:column;gap:16px;border-radius:var(--r-lg)">
     ${gate('proLive')}
-    <section class="card glass" style="display:flex;flex-direction:column;gap:16px">
+    <section class="card glass no-lift" style="display:flex;flex-direction:column;gap:16px">
       <div class="row between"><span class="chip red"><span class="dot live"></span>LIVE · <span class="num">${min}'</span></span><span class="mute" style="font-size:13px">${lgName(m.lg)} · ${t('replay')}</span></div>
       <div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px">
         <div class="stack" style="align-items:center;gap:6px">${crest(m, 'h', 'lg')}<b>${nm(m.h)}</b></div>
@@ -352,31 +390,31 @@ window.Views = (() => {
         <div class="stack" style="align-items:center;gap:6px">${crest(m, 'a', 'lg')}<b>${nm(m.a)}${ls.red ? ' <span style="display:inline-block;width:10px;height:14px;border-radius:2px;background:var(--red);vertical-align:-2px"></span>' : ''}</b></div>
       </div>
       <div class="row" style="flex-wrap:nowrap;gap:12px">
-        <button type="button" class="icon-btn" data-act="livePlay" aria-label="${st.live.playing ? t('pause') : t('play')}" style="width:48px;height:48px;border-radius:50%;background:var(--pos);color:#04140D;border:0">${st.live.playing ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>'}</button>
+        <button type="button" class="icon-btn" data-act="livePlay" aria-label="${st.live.playing ? t('pause') : t('play')}" style="width:48px;height:48px;border-radius:50%;background:var(--grad-pos);color:#03140D;border:0;box-shadow:var(--green-glow)">${st.live.playing ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>'}</button>
         <label class="sr" for="liveMin">${t('minute')}</label><input id="liveMin" type="range" min="0" max="90" value="${min}" data-in="liveMin" style="--p:${(min / 90) * 100}%;flex:1">
       </div>
-      <div class="stack" style="gap:6px"><div class="row between" style="font-size:13px"><span style="color:var(--home)">${t('momentum')} ${mom}%</span><span class="mute">${mom >= 60 ? t('pressureH') : mom <= 45 ? t('pressureA') : t('balanced')}</span><span style="color:var(--away)">${100 - mom}%</span></div>
-        <div style="display:flex;height:12px;gap:3px"><i style="display:block;width:${mom}%;border-radius:6px;background:linear-gradient(90deg,#5B63D6,var(--home));transition:width .5s var(--ease)"></i><i style="display:block;width:${100 - mom}%;border-radius:6px;background:linear-gradient(90deg,var(--away),#0E8FA6);transition:width .5s var(--ease)"></i></div></div>
+      <div class="stack" style="gap:6px"><div class="row between" style="font-size:13px"><span style="color:var(--home)">${t('momentum')} <b class="num">${mom}%</b></span><span class="mute">${mom >= 60 ? t('pressureH') : mom <= 45 ? t('pressureA') : t('balanced')}</span><span style="color:var(--away)"><b class="num">${100 - mom}%</b></span></div>
+        <div style="display:flex;height:12px;gap:3px"><i class="gbar h" style="width:${mom}%;height:12px;animation:none"></i><i class="gbar a" style="width:${100 - mom}%;height:12px;animation:none"></i></div></div>
     </section>
     <div class="grid g4">
-      ${[['win1', ls.H, 'var(--home)'], ['draw', ls.D, 'var(--ink2)'], ['win2', ls.A, 'var(--away)'], ['mk_o25', ls.o25, 'var(--green)']].map(([k, p, c]) => `<div class="card" style="padding:14px;display:flex;align-items:center;gap:12px">${C.ring(p, { size: 64, stroke: 6, big: pc(p, 0), color: c })}<div class="stack" style="gap:0"><span class="mute" style="font-size:12px">${t(k)}</span><b class="num" style="font-size:18px">${pc(p)}%</b><span class="mute num" style="font-size:12px">${t('fair')} ${p > 0.995 ? '—' : O(1 / p)}</span></div></div>`).join('')}
+      ${[['win1', ls.H, 'var(--home)'], ['draw', ls.D, 'var(--ink-2)'], ['win2', ls.A, 'var(--away)'], ['mk_o25', ls.o25, 'var(--green)']].map(([k, p, c]) => `<div class="card" style="padding:14px;display:flex;align-items:center;gap:12px">${C.ring(p, { size: 64, stroke: 6, big: pc(p, 0), color: c, ticks: false })}<div class="stack" style="gap:0"><span class="mute" style="font-size:12px">${t(k)}</span><b class="num" style="font-size:18px">${pc(p)}%</b><span class="mute" style="font-size:12px"><span class="ml">${t('fair')}</span><span class="num">${p > 0.995 ? '—' : O(1 / p)}</span></span></div></div>`).join('')}
     </div>
     <div class="grid g2">
-      <section class="card"><div class="card-h"><h2>${t('inplayProb')}</h2><span class="row" style="gap:10px;font-size:12px"><span class="row" style="gap:5px"><i style="width:10px;height:3px;background:var(--home);display:inline-block"></i>${t('win1')}</span><span class="row" style="gap:5px"><i style="width:10px;height:3px;background:var(--pos);display:inline-block"></i>${t('mk_o25')}</span></span></div>
+      <section class="card no-lift"><div class="card-h"><h2>${t('inplayProb')}</h2><div class="legend"><span><i style="--c:var(--home)"></i>${t('win1')}</span><span><i style="--c:var(--green)"></i>${t('mk_o25')}</span></div></div>
         ${C.line({ series: [{ pts: series.map((s) => s.H * 100), color: 'var(--home)', area: true, name: t('win1') }, { pts: series.map((s) => s.o25 * 100), color: 'var(--green)', name: t('mk_o25') }], h: 220, min: 0, max: 100, xl: [[0, "0'"], [steps.length - 1, min + "'"]], xn: steps.map((x) => x + "'"), markers: evMarkers, fmt: 'pct', aria: t('inplayProb') })}
       </section>
-      <section class="card"><div class="card-h"><h2>${t('oddsMove')}</h2><span class="num cy" style="font-size:13px">${O(2.3)} → ${O(2.05)}</span></div>
-        ${C.line({ series: [{ pts: pre, color: 'var(--cyan)', area: true, name: t('mk_h') }], h: 220, min: 1.95, max: 2.35, xl: [[0, t('open')], [6, '−24h'], [11, t('close')]], xn: pre.map((_, i) => '−' + Math.round(72 - i * 72 / 11) + t('hShort')), markers: [{ i: 8, label: t('lineupRel'), color: 'var(--amber)' }], hline: { v: 2.02, label: t('fair') + ' ' + O(2.02), color: 'var(--green)' }, fmt: 'odds', aria: t('oddsMove') })}
+      <section class="card no-lift"><div class="card-h"><h2>${t('oddsMove')}</h2><span class="num cy" style="font-size:13px">${O(pre[0])} → ${O(pre[pre.length - 1])}</span></div>
+        ${C.line({ series: [{ pts: pre, color: 'var(--cyan)', area: true, name: t('mk_h') }], h: 220, min: Math.min(...pre, fairH) * 0.98, max: Math.max(...pre, fairH) * 1.02, xl: [[0, t('open')], [6, '−24' + t('hShort')], [11, t('close')]], xn: pre.map((_, i) => '−' + Math.round(72 - i * 72 / 11) + t('hShort')), markers: [{ i: 8, label: t('lineupRel'), color: 'var(--amber)' }], hline: { v: fairH, label: t('fair') + ' ' + O(fairH), color: 'var(--green)' }, fmt: 'odds', aria: t('oddsMove') })}
       </section>
-      <section class="card"><div class="card-h"><h2>${t('fcShift')}</h2><span class="mute">${t('mk_h')}</span></div>
-        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end;height:170px">
-          ${fcs.map(([k, p], i) => `<div class="stack" style="gap:6px;align-items:center;height:100%;justify-content:flex-end"><b class="num" style="font-size:13px">${pc(p)}%</b><i style="display:block;width:100%;max-width:56px;height:${p * 120}px;border-radius:10px 10px 4px 4px;background:${k === 'live' ? 'linear-gradient(180deg,var(--pos),#14946B)' : 'linear-gradient(180deg,var(--home),#4048A8)'};transform-origin:bottom;animation:rise .6s ${i * 0.08}s var(--ease) both;transition:height .5s var(--ease)"></i><span class="mute" style="font-size:11px;text-align:center">${t('v_' + k)}</span></div>`).join('')}
+      <section class="card no-lift"><div class="card-h"><h2>${t('fcShift')}</h2><span class="mute">${t('mk_h')}</span></div>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end;height:190px;padding:0 4px;background:repeating-linear-gradient(180deg,transparent 0 37px,rgba(255,255,255,.04) 37px 38px)">
+          ${fcs.map(([k, p], i) => `<div class="stack" style="gap:6px;align-items:center;height:100%;justify-content:flex-end"><b class="num" style="font-size:13px;color:${k === 'live' ? 'var(--green)' : 'var(--ink)'}">${pc(p)}%</b><i class="vbar ${k === 'live' ? 'g' : 'h'}" style="height:${(p * 130).toFixed(0)}px;animation-delay:${i * 0.08}s"></i><span class="mute" style="font-size:11px;text-align:center">${t('v_' + k)}</span></div>`).join('')}
         </div>
       </section>
-      <section class="card"><div class="card-h"><h2>CLV</h2><span class="mute">${t('clvSub')}</span></div>
-        <div class="row" style="gap:18px;flex-wrap:nowrap">${C.semi(Math.min(1, (pick.odds / pick.close - 1) / 0.12), { w: 180, big: '+' + ((pick.odds / pick.close - 1) * 100).toFixed(1) + '%', small: 'CLV' })}
-        <div class="stack" style="gap:8px;font-size:14px"><span>${t('clvTook').replace('{o}', O(pick.odds))}</span><span>${t('clvClose').replace('{c}', O(pick.close))}</span><span class="mute" style="font-size:13px">${t('clvWhy')}</span></div></div>
-        <div class="row" style="gap:8px;margin-top:12px">${[['nextGoal', ls.nextH, 'var(--home)', ab(m.h)], ['nextGoal', ls.nextA, 'var(--away)', ab(m.a)], ['noMore', ls.none, 'var(--ink2)', '']].map(([k, p, c, tm]) => `<span class="chip" style="height:32px"><span class="dot" style="color:${c}"></span>${t(k)} ${tm} <b class="num">${pc(p, 0)}%</b></span>`).join('')}</div>
+      <section class="card no-lift"><div class="card-h"><h2>CLV</h2><span class="mute">${t('clvSub')}</span></div>
+        <div class="row" style="gap:18px;flex-wrap:nowrap">${C.semi(Math.max(0, Math.min(1, clvP / 0.12)), { w: 180, big: (clvP >= 0 ? '+' : '−') + Math.abs(clvP * 100).toFixed(1) + '%', small: 'CLV' })}
+        <div class="stack" style="gap:8px;font-size:14px"><span><span class="ml">${t('took')}</span><b class="num">${O(pick ? pick.odds : pre[0])}</b></span><span><span class="ml">${t('closed')}</span><b class="num">${O(pick ? pick.close : pre[pre.length - 1])}</b></span><span class="mute" style="font-size:13px">${t('clvWhy')}</span></div></div>
+        <div class="row" style="gap:8px;margin-top:12px">${[['nextGoal', ls.nextH, 'var(--home)', ab(m.h)], ['nextGoal', ls.nextA, 'var(--away)', ab(m.a)], ['noMore', ls.none, 'var(--ink-2)', '']].map(([k, p, c, tm]) => `<span class="chip" style="height:32px"><span class="dot" style="color:${c}"></span>${t(k)} ${tm} <b class="num">${pc(p, 0)}%</b></span>`).join('')}</div>
       </section>
     </div></div>`;
   }
@@ -392,7 +430,7 @@ window.Views = (() => {
     const tile = (k, v, note, c, pts) => `<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:6px"><span class="mute" style="font-size:13px">${t(k)}</span><b class="num" style="font-size:26px;color:${c}">${v}</b>${C.spark(pts, c)}<span class="dim" style="font-size:12px">${note}</span></div>`;
     const all = enriched();
     return `
-    <div class="row between" style="align-items:flex-end"><div class="stack" style="gap:4px"><h1>${t('recTitle')}</h1><span class="mute">${t('recSub')}</span></div>${sample}</div>
+    <div class="row between" style="align-items:flex-end"><div class="stack" style="gap:4px"><h1>${t('recTitle')}</h1><span class="mute">${t('recSub')}</span></div>${sample()}</div>
     <div class="grid g4">
       ${tile('predictions', '1 240', t('thisWeek').replace('{n}', 86), 'var(--ink)', [2, 3, 3, 5, 6, 7, 8, 9, 11, 12])}
       ${tile('brier', R.brier.toFixed(3), t('brierNote').replace('{m}', R.market.toFixed(3)), 'var(--cyan)', [5, 4.6, 4.8, 4.2, 4, 3.9, 3.7, 3.8, 3.5, 3.4])}
@@ -403,8 +441,8 @@ window.Views = (() => {
       <section class="card"><div class="card-h"><h2>${t('calib')}</h2><span class="mute">${t('calibSub')}</span></div><div style="max-width:460px;margin:0 auto">${C.scatterCal(R.calib)}</div></section>
       <section class="card"><div class="card-h"><h2>${t('roiLeague')}</h2><span class="mute">${t('roiSub')}</span></div>
         <div class="stack" style="gap:12px">${R.roi.map(([lg, v, n], i) => `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:13px"><span>${lgName(lg)} <span class="dim">(${n})</span></span>
-          <div style="display:flex;justify-content:flex-end">${v < 0 ? `<i style="display:block;height:16px;border-radius:8px 3px 3px 8px;width:${(-v / roiMax) * 100}%;background:var(--red);transform-origin:right;animation:grow .8s ${i * 0.06}s var(--ease) both"></i>` : ''}</div>
-          <div>${v >= 0 ? `<i style="display:block;height:16px;border-radius:3px 8px 8px 3px;width:${(v / roiMax) * 100}%;background:var(--pos);animation:grow .8s ${i * 0.06}s var(--ease) both;transform-origin:left"></i>` : ''}</div>
+          <div style="display:flex;justify-content:flex-end">${v < 0 ? `<i class="gbar r rev" style="height:14px;width:${(-v / roiMax) * 100}%;animation-delay:${i * 0.06}s"></i>` : ''}</div>
+          <div>${v >= 0 ? `<i class="gbar g" style="height:14px;width:${(v / roiMax) * 100}%;animation-delay:${i * 0.06}s"></i>` : ''}</div>
           <b class="num ${v >= 0 ? 'pos' : 'red'}" style="text-align:right">${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%</b></div>`).join('')}</div>
         <div style="margin-top:16px">${C.line({ series: [{ pts: R.clvSeries, color: 'var(--green)', area: true, name: 'CLV' }], h: 140, min: 0, max: 3.5, xl: [[0, t('oct')], [10, t('nov')], [19, t('dec')]], xn: R.clvSeries.map((_, i) => t('week') + ' ' + (i + 1)), fmt: 'pct1', aria: 'CLV' })}<span class="mute" style="font-size:12px">${t('clvCum')}</span></div>
       </section>

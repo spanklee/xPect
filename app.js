@@ -1,16 +1,17 @@
 {
   const $ = (s) => document.querySelector(s);
   const KEY = 'xpect-proto-v1';
-  const DEF = { lang: 'bg', odds: 'dec', pro: false, contrast: false, mode: 'quick', lg: 'all', sort: 'time', scr: { p: 0, e: 0 }, watch: ['ars-che'], notify: [], chat: {},
+  const DEF = { lang: 'bg', odds: 'dec', pro: false, contrast: false, mode: 'quick', lg: 'all', sort: 'time', qf: 'all', cmpTab: 'tactics', watch: ['ars-che'], notify: [], chat: {},
     sim: { ha: 100, aa: 100, pl: { st: 100, cb: 0, pm: 100 } }, live: { min: 64, playing: false }, paper: DATA.paper.map((p) => ({ ...p })) };
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
   const hot = window.claude?.hot?.data || {};
   window.S = { ...structuredClone(DEF), ...saved, ...hot, live: { ...DEF.live, ...(saved.live || {}), playing: false } };
   const S = window.S;
+  delete S.scr; // screener state from v1 is no longer used
 
   const persist = () => {
-    const keep = { lang: S.lang, odds: S.odds, pro: S.pro, contrast: S.contrast, mode: S.mode, watch: S.watch, notify: S.notify, paper: S.paper, sim: S.sim, scr: S.scr, lg: S.lg, sort: S.sort };
+    const keep = { lang: S.lang, odds: S.odds, pro: S.pro, contrast: S.contrast, mode: S.mode, watch: S.watch, notify: S.notify, paper: S.paper, sim: S.sim, lg: S.lg, sort: S.sort, qf: S.qf, cmpTab: S.cmpTab };
     try { localStorage.setItem(KEY, JSON.stringify(keep)); } catch (e) { /* storage unavailable */ }
   };
   window.claude?.hot?.snapshot?.(() => ({ ...S, live: { ...S.live, playing: false } }));
@@ -28,7 +29,7 @@
   const route = () => (location.hash.slice(1) || 'home');
 
   function chrome() {
-    const r = route(), cur = (id) => (r === id || (id.startsWith('match') && r.startsWith('match')) ? 'page' : 'false');
+    const r = route(), cur = (id) => (r === id || r.split('-')[0] === id.split('-')[0] ? 'page' : 'false');
     $('#nav').innerHTML = `<span class="nav-h">${t('navSection')}</span>` + ROUTES.map(([id, k, d]) => `<a href="#${id}" aria-current="${cur(id)}" title="${t(k)}">${icon(d)}<span>${t(k)}</span>${PRO.includes(id) && !S.pro ? '<span class="lock">PRO</span>' : ''}</a>`).join('');
     $('#tabbar').innerHTML = ROUTES.slice(0, 5).map(([id, k, d]) => `<a href="#${id}" aria-current="${cur(id)}">${icon(d)}<span>${t(k + 'S')}</span></a>`).join('');
     const ball = 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7l4 3-1.5 5h-5L8 10z';
@@ -71,7 +72,10 @@
 
   function build() {
     const r = route();
-    return r.startsWith('match-') ? Views.match(r.slice(6)) : (Views[r] || Views.home)();
+    const [view, ...rest] = r.split('-'), id = rest.join('-') || undefined;
+    if (view === 'match') return Views.match(id || 'ars-che');
+    if (view === 'compare' || view === 'live') return Views[view](id || 'ars-che');
+    return (Views[r] || Views.home)();
   }
   // full render: replays entrance animations (navigation, language, Pro switch)
   function render() {
@@ -124,6 +128,8 @@
     notify: (id) => { const i = S.notify.indexOf(id); i >= 0 ? S.notify.splice(i, 1) : (S.notify.push(id), toast(t('notifyOn'))); rerender(); },
     lg: (id) => { S.lg = id; $('#search').classList.remove('open'); if (route() !== 'home') location.hash = 'home'; else rerender(); },
     sort: (k) => { S.sort = k; rerender(); },
+    qf: (k) => { S.qf = k; rerender(); },
+    cmpTab: (k) => { S.cmpTab = k; rerender(); },
     car: (d) => { const c = $('#car'); if (c) c.scrollBy({ left: +d * (c.firstElementChild.offsetWidth + 14), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
     qfill: (x) => { $('#q').value = x; searchPop(); $('#q').focus(); },
     mode: (m) => { if (m === 'pro' && !S.pro) toast(t('proHint')); S.mode = m; render(); },
@@ -148,11 +154,16 @@
     const b = e.target.closest('[data-act]'); if (!b) return;
     const f = ACT[b.dataset.act]; if (f) { e.preventDefault(); f(b.dataset.arg); }
   });
+  document.addEventListener('change', (e) => {
+    const nav = e.target.dataset?.nav; if (!nav) return;
+    if (nav === 'compare') S.sim = structuredClone(DEF.sim);
+    if (nav === 'live') { setPlaying(false); S.live.min = 64; }
+    location.hash = nav + '-' + e.target.value;
+  });
   document.addEventListener('input', (e) => {
     const k = e.target.dataset?.in; if (!k) return;
     const v = +e.target.value;
-    if (k === 'scrP') S.scr.p = v; else if (k === 'scrE') S.scr.e = v;
-    else if (k === 'sim_ha') S.sim.ha = v; else if (k === 'sim_aa') S.sim.aa = v;
+    if (k === 'sim_ha') S.sim.ha = v; else if (k === 'sim_aa') S.sim.aa = v;
     else if (k.startsWith('fit_')) S.sim.pl[k.slice(4)] = v;
     else if (k === 'liveMin') { S.live.min = v; setPlaying(false); }
     rerender();

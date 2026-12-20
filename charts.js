@@ -43,7 +43,7 @@ window.Charts = (() => {
     const ends = series.filter((s) => !s.dash).map((s) => `<i class="end" style="left:100%;top:${f2(Y(s.pts[n - 1]))}%;--c:${s.color}"></i>`).join('');
     const xs = xl.map(([i, t]) => `<span class="xlab" style="left:${f2(X(i))}%;${i === n - 1 ? 'transform:translateX(-100%)' : ''}">${esc(t)}</span>`).join('');
     const data = esc(JSON.stringify({ s: series.map((s) => s.pts), c: series.map((s) => s.color), n: series.map((s) => s.name || ''), x: xn || [], f: fmt, min, max, pt: PT, pb: PB }));
-    return `<div class="cbox" role="img" aria-label="${esc(aria)}" data-chart="${data}" style="height:${h}px;margin-bottom:${xl.length ? 22 : 0}px;padding-right:${mini ? 0 : 0}px">
+    return `<div class="cbox ${mini ? 'mini' : ''}" role="img" aria-label="${esc(aria)}" data-chart="${data}" style="--h:${h}px;margin-bottom:${xl.length ? 22 : 0}px;padding-right:${mini ? 0 : 0}px">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs>${defs}</defs>${grid}${hl}${mk}${paths}</svg>
       ${ylab}${hlLab}${mkLab}${ends}${xs}<i class="guide"></i>${series.map((s) => `<i class="hdot" style="--c:${s.color}"></i>`).join('')}<div class="tt"></div></div>`;
   }
@@ -70,7 +70,10 @@ window.Charts = (() => {
     const tt = box.querySelector('.tt');
     tt.innerHTML = `<b>${esc(d.x[i] ?? '')}</b>` + d.s.map((s, k) => `<div><span style="display:flex;align-items:center;gap:6px;font-family:var(--f-text);font-weight:500;color:var(--ink-2)"><i style="--c:${d.c[k]}"></i>${esc(d.n[k])}</span><span>${fmtV(s[i], d.f)}</span></div>`).join('');
     const w = tt.offsetWidth, px = (x / 100) * r.width;
+    const ht = tt.offsetHeight, py = (Y(d.s[0][i]) / 100) * r.height;
     tt.style.left = Math.max(0, Math.min(r.width - w, px + (px > r.width / 2 ? -w - 12 : 12))) + 'px';
+    tt.style.top = Math.max(-ht - 4, Math.min(r.height - ht, py - ht / 2)) + 'px';
+    box.querySelector('.guide').style.transform = i === n - 1 ? 'translateX(-1px)' : '';
   }
   addEventListener('pointermove', scrub, { passive: true });
   addEventListener('pointerdown', scrub, { passive: true });
@@ -138,6 +141,43 @@ window.Charts = (() => {
       <text x="${X(1)}" y="${h - 8}" font-size="11" fill="var(--dim)" text-anchor="end">100%</text></svg>`;
   }
 
+
+  /* Pitch heatmap: home attacks →, away attacks ←; zones = [left, centre, right] share of attacks (%) */
+  function pitchHeatmap(zonesA = [34, 28, 38], zonesB = [41, 30, 29], { homeName = 'Home', awayName = 'Away', homeColor = '#8C8FFF', awayColor = '#3BC9F5', labels = ['L', 'C', 'R'], height = 230 } = {}) {
+    const g = id(), W = 160, H = 104;
+    const norm = (arr) => { const s = arr.reduce((x, y) => x + y, 0) || 1; return arr.map((v) => v / s); };
+    const a = norm(zonesA), b = norm(zonesB), laneY = [20, 52, 84];
+    // home attacks the right half: their left flank is the top lane; away attacks left: their left flank is the bottom lane
+    const spot = (cx, cy, share, grad) => `<ellipse cx="${f2(cx)}" cy="${f2(cy)}" rx="${f2(14 + share * 34)}" ry="${f2(10 + share * 20)}" fill="url(#${grad})" opacity="${f2(Math.min(0.95, 0.3 + share * 1.6))}"><animate attributeName="opacity" from="0" to="${f2(Math.min(0.95, 0.3 + share * 1.6))}" dur=".9s" fill="freeze"/></ellipse>`;
+    const hs = a.map((s, i) => spot(112 + s * 18, laneY[i], s, g + 'h')).join('');
+    const as = b.map((s, i) => spot(48 - s * 18, laneY[2 - i], s, g + 'a')).join('');
+    const tag = (x, y, v, col, anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="5.2" font-weight="700" fill="${col}" style="font-family:var(--f-num)">${v}%</text>`;
+    const hTags = zonesA.map((v, i) => tag(150, laneY[i] + 2, v, homeColor, 'end')).join('');
+    const aTags = zonesB.map((v, i) => tag(10, laneY[2 - i] + 2, v, awayColor, 'start')).join('');
+    return `<div class="pitch" style="max-width:${Math.round(height * 1.9)}px;margin:0 auto">
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(homeName)} / ${esc(awayName)}">
+        <defs>
+          <radialGradient id="${g}h"><stop offset="0" stop-color="${homeColor}" stop-opacity=".95"/><stop offset=".55" stop-color="${homeColor}" stop-opacity=".32"/><stop offset="1" stop-color="${homeColor}" stop-opacity="0"/></radialGradient>
+          <radialGradient id="${g}a"><stop offset="0" stop-color="${awayColor}" stop-opacity=".95"/><stop offset=".55" stop-color="${awayColor}" stop-opacity=".32"/><stop offset="1" stop-color="${awayColor}" stop-opacity="0"/></radialGradient>
+          <linearGradient id="${g}g" x1="0" x2="1"><stop offset="0" stop-color="#0E1A1A"/><stop offset=".5" stop-color="#0D1620"/><stop offset="1" stop-color="#121428"/></linearGradient>
+          <pattern id="${g}s" width="16" height="${H}" patternUnits="userSpaceOnUse"><rect width="8" height="${H}" fill="rgba(255,255,255,.018)"/></pattern>
+        </defs>
+        <rect x="0" y="0" width="${W}" height="${H}" rx="4" fill="url(#${g}g)"/><rect x="0" y="0" width="${W}" height="${H}" fill="url(#${g}s)"/>
+        <g style="mix-blend-mode:screen">${as}${hs}</g>
+        <g fill="none" stroke="rgba(255,255,255,.28)" stroke-width=".5">
+          <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="1.5"/><line x1="${W / 2}" y1="4" x2="${W / 2}" y2="${H - 4}"/><circle cx="${W / 2}" cy="${H / 2}" r="11"/>
+          <rect x="4" y="${H / 2 - 22}" width="22" height="44"/><rect x="4" y="${H / 2 - 10}" width="8" height="20"/><path d="M26 ${H / 2 - 9} A11 11 0 0 1 26 ${H / 2 + 9}"/>
+          <rect x="${W - 26}" y="${H / 2 - 22}" width="22" height="44"/><rect x="${W - 12}" y="${H / 2 - 10}" width="8" height="20"/><path d="M${W - 26} ${H / 2 - 9} A11 11 0 0 0 ${W - 26} ${H / 2 + 9}"/>
+          <rect x="1.5" y="${H / 2 - 5}" width="2.5" height="10"/><rect x="${W - 4}" y="${H / 2 - 5}" width="2.5" height="10"/>
+        </g>
+        <g fill="rgba(255,255,255,.4)"><circle cx="${W / 2}" cy="${H / 2}" r=".9"/><circle cx="18" cy="${H / 2}" r=".7"/><circle cx="${W - 18}" cy="${H / 2}" r=".7"/></g>
+        ${hTags}${aTags}
+        <path d="M${W / 2 + 14} ${H - 1.6} l8 0 m-2 -1.4 l2 1.4 -2 1.4" stroke="${homeColor}" stroke-width=".6" fill="none"/><path d="M${W / 2 - 14} 1.6 l-8 0 m2 -1.4 l-2 1.4 2 1.4" stroke="${awayColor}" stroke-width=".6" fill="none"/>
+      </svg>
+      <div class="pitch-leg"><span><i style="background:${homeColor}"></i>${esc(homeName)} →</span><span>${labels.map(esc).join(' · ')}</span><span>← ${esc(awayName)}<i style="background:${awayColor}"></i></span></div>
+    </div>`;
+  }
+
   // odds history generator for sample data (deterministic): from open price to current
   function hist(now, drift, seed = 1, n = 16) {
     let s = seed * 9301 + 49297;
@@ -145,5 +185,5 @@ window.Charts = (() => {
     const open = now * (1 + drift);
     return Array.from({ length: n }, (_, i) => { const t = i / (n - 1); return +(open + (now - open) * (t ** 1.4) + (i && i < n - 1 ? rnd() * Math.abs(now - open) * 0.5 + rnd() * now * 0.012 : 0)).toFixed(3); });
   }
-  return { line, spark, ring, semi, radar, scatterCal, hist, fmtV };
+  return { line, spark, ring, semi, radar, scatterCal, hist, fmtV, pitchHeatmap };
 })();

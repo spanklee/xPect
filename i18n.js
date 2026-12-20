@@ -1,6 +1,13 @@
 /* BG/EN dictionary — same keys move to packages/i18n later */
 window.I18N = {
   bg: {
+    kGoals: 'Голове', kBtts: 'Гол/Гол', sotd: 'Сигнал на деня', mModel: 'шанс по модела', mMarket: 'заложен в коефициента', diff: 'Разлика', pp: 'процентни пункта', oddsWord: 'Коеф.', openAnalysis: 'Отвори анализа',
+    whyLead: 'Моделът дава {p}%, а коефициентът предполага {q}% (+{g} п.п.):', whyGoals: 'общо очаквани голове {l}', whyBtts: 'и двата отбора с висок xG ({a} и {b})', whyXg: 'xG предимство {d} за домакина', whyAbs: 'гостите са без титулярен защитник', whyDrift: 'пазарът вече тръгна натам',
+    quickFilters: 'Бързи филтри', qf_all: 'Всички', qf_ev: 'Само +EV', qf_live: 'На живо', qf_lineup: 'Състави потвърдени', qf_derby: 'Дербита', derby: 'Дерби', strongest: 'най-силен пазар',
+    moreSignals: 'Още сигнали и наблюдения', moreSub: 'най-силният пазар за всеки мач', noMatchesQf: 'Няма мачове по този филтър.', pickMatch: 'Избери мач',
+    hiBetter: '↑ по-добре', loBetter: '↓ по-добре', tab_tactics: 'Тактика', tab_shots: 'Удари и xG', tab_context: 'Контекст',
+    c_hto: 'Високи отнети топки', c_f3: 'Подавания в последната третина', c_xgpm: 'xG на мач', c_xgapm: 'xGA на мач', c_conv: 'Конверсия на положения', c_cards: 'Картони на мач', c_form: 'Форма · последни 5',
+    vsBase: 'спрямо базата', noPlayers: 'За този мач още няма данни за ключови играчи — промени формата на атаката.', took: 'Взет', closed: 'Затваряне',
     navSection: 'Работно място', searchPh: 'Търси отбор, първенство, мач…', now: 'сега', hShort: 'ч', stLineup: 'СЪСТАВИ', stUp: 'ПРЕДСТОИ',
     kMatches: 'Мачове днес', kLeagues: 'в {n} първенства', kSignals: 'Сигнали EV ≥ 5%', kBest: 'най-добър', kConf: 'Средна увереност', kConfSub: 'на модела за 1X2', kClv: 'CLV · 30 дни',
     lockedSig: 'Още сигнали в Pro', signal: 'Сигнал', marketImpl: 'Пазар', odds48: 'Коеф. · 48ч', analysis: 'Анализ', liveShort: 'Живо',
@@ -41,7 +48,7 @@ window.I18N = {
     aScore: 'Най-вероятни резултати: {s}.', aDefault: 'Мога да отговарям само за този мач: стойност, голове, отсъствия и точен резултат.',
     cmpTitle: '1 срещу 1', teamA: 'Отбор A', teamB: 'Отбор B', advBench: 'Разширени показатели', last10: 'последни 10 мача', cmpNote: 'По-ниско е по-добре при PPDA, допуснато xG от статични и път.',
     c_ppda: 'PPDA (преса)', c_tilt: 'Терен (field tilt)', c_spxg: 'xG от статични', c_spxga: 'Допуснато xG от статични', c_xgshot: 'xG на удар', c_shots: 'Удари на мач', c_rest: 'Дни почивка', c_travel: 'Път (км)',
-    proSim: 'Симулатор „Ами ако…“', whatIf: 'Симулатор „Ами ако…“', reset: 'Нулирай', atkA: 'Форма на атаката — отбор A', atkB: 'Форма на атаката — отбор B',
+    proSim: 'Симулатор „Ами ако…“', whatIf: 'Симулатор „Ами ако…“', reset: 'Нулирай', atkA: 'Форма на атаката — {t}', atkB: 'Форма на атаката — {t}',
     pl_keyFwd: 'Водещ нападател', pl_keyCb: 'Титулярен централен защитник', pl_keyMid: 'Плеймейкър', impact: 'Влияние', impactOn: 'върху', available: 'Наличен', fitness: 'Готовност', out: 'Липсва',
     aiRerun: 'Пусни пълен AI анализ', aiRerunToast: 'Ще работи след свързване на сървъра (фаза 3).', simNote: 'Промените се смятат локално на момента. Пълният анализ ще се пуска на сървъра.',
     liveTitle: 'Живо табло', liveSub: 'Вероятности по минути, събития и движение на пазара', replay: 'повторение', play: 'Пусни', pause: 'Пауза', minute: 'Минута',
@@ -62,6 +69,13 @@ window.I18N = {
     proOn: 'Pro прегледът е включен', proOffT: 'Pro прегледът е изключен', proHint: 'Режимът Про е част от Pro плана'
   },
   en: {
+    kGoals: 'Goals', kBtts: 'BTTS', sotd: 'Signal of the day', mModel: 'model chance', mMarket: 'implied by odds', diff: 'Edge', pp: 'percentage points', oddsWord: 'Odds', openAnalysis: 'Open analysis',
+    whyLead: 'Model says {p}%, the price implies {q}% (+{g} pp):', whyGoals: 'total expected goals {l}', whyBtts: 'both sides with strong xG ({a} and {b})', whyXg: 'home xG edge {d}', whyAbs: 'away side missing a first-choice defender', whyDrift: 'the market is already moving that way',
+    quickFilters: 'Quick filters', qf_all: 'All', qf_ev: '+EV only', qf_live: 'Live', qf_lineup: 'Lineups confirmed', qf_derby: 'Derbies', derby: 'Derby', strongest: 'strongest market',
+    moreSignals: 'More signals & watch', moreSub: 'strongest market per match', noMatchesQf: 'No matches for this filter.', pickMatch: 'Choose match',
+    hiBetter: '↑ better', loBetter: '↓ better', tab_tactics: 'Tactics', tab_shots: 'Shots & xG', tab_context: 'Context',
+    c_hto: 'High turnovers', c_f3: 'Final-third passes', c_xgpm: 'xG per match', c_xgapm: 'xGA per match', c_conv: 'Chance conversion', c_cards: 'Cards per match', c_form: 'Form · last 5',
+    vsBase: 'vs base', noPlayers: 'No key-player data for this match yet — adjust attack form instead.', took: 'Taken', closed: 'Close',
     navSection: 'Workspace', searchPh: 'Search team, league, match…', now: 'now', hShort: 'h', stLineup: 'LINEUPS', stUp: 'UPCOMING',
     kMatches: 'Matches today', kLeagues: 'across {n} leagues', kSignals: 'Signals EV ≥ 5%', kBest: 'best', kConf: 'Avg confidence', kConfSub: 'model 1X2', kClv: 'CLV · 30 days',
     lockedSig: 'More signals in Pro', signal: 'Signal', marketImpl: 'Market', odds48: 'Odds · 48h', analysis: 'Analysis', liveShort: 'Live',
@@ -102,7 +116,7 @@ window.I18N = {
     aScore: 'Most likely scores: {s}.', aDefault: 'I can only answer about this match: value, goals, absences and correct score.',
     cmpTitle: '1v1 comparison', teamA: 'Team A', teamB: 'Team B', advBench: 'Advanced benchmark', last10: 'last 10 matches', cmpNote: 'Lower is better for PPDA, set-piece xGA and travel.',
     c_ppda: 'PPDA (pressing)', c_tilt: 'Field tilt', c_spxg: 'Set-piece xG', c_spxga: 'Set-piece xGA', c_xgshot: 'xG per shot', c_shots: 'Shots per game', c_rest: 'Rest days', c_travel: 'Travel (km)',
-    proSim: 'What-If simulator', whatIf: 'What-If simulator', reset: 'Reset', atkA: 'Attack form — team A', atkB: 'Attack form — team B',
+    proSim: 'What-If simulator', whatIf: 'What-If simulator', reset: 'Reset', atkA: 'Attack form — {t}', atkB: 'Attack form — {t}',
     pl_keyFwd: 'Key forward', pl_keyCb: 'First-choice centre-back', pl_keyMid: 'Playmaker', impact: 'Impact', impactOn: 'on', available: 'Available', fitness: 'Fitness', out: 'Out',
     aiRerun: 'Run full AI analysis', aiRerunToast: 'Will work once the server is connected (phase 3).', simNote: 'Changes are computed locally and instantly. The full analysis will run on the server.',
     liveTitle: 'Live radar', liveSub: 'Minute-by-minute probabilities, events and market movement', replay: 'replay', play: 'Play', pause: 'Pause', minute: 'Minute',

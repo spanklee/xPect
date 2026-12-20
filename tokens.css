@@ -1,0 +1,39 @@
+/* xPect design tokens — mirror of packages/tokens/tokens.css (web) and tokens.ts (mobile) */
+:root{
+  color-scheme:dark;
+  /* surfaces: obsidian → graphite, never flat black boxes */
+  --bg:#05060A; --bg-1:#090B12; --bg-2:#0E111A;
+  --glass:linear-gradient(180deg,rgba(26,31,46,.62),rgba(13,16,25,.52));
+  --glass-strong:linear-gradient(180deg,rgba(32,38,56,.78),rgba(15,18,28,.72));
+  --glass-blur:blur(18px) saturate(140%);
+  --edge:rgba(255,255,255,.07); --edge-2:rgba(255,255,255,.12);
+  --inset:inset 0 1px 0 rgba(255,255,255,.08);
+  --shadow:0 1px 0 rgba(0,0,0,.4),0 18px 48px -18px rgba(0,0,0,.75);
+  --shadow-pop:0 30px 80px -30px rgba(0,0,0,.9);
+  /* ink */
+  --ink:#ECEFF6; --ink-2:#C2C8D6; --mute:#8A93A8; --dim:#626B80;
+  /* semantics (strict) */
+  --green:#34F5B0; --green-2:#13C98A; --green-bg:rgba(52,245,176,.10); --green-glow:0 0 24px -4px rgba(52,245,176,.45);
+  --cyan:#3BC9F5;  --cyan-2:#1E8FD6;  --cyan-bg:rgba(59,201,245,.10);
+  --amber:#FFB547; --amber-bg:rgba(255,181,71,.10);
+  --red:#FF5D6C;   --red-bg:rgba(255,93,108,.10);
+  /* teams: A = indigo, B = cyan */
+  --home:#8C8FFF; --home-2:#5B5FE0; --away:#3BC9F5; --away-2:#1E8FD6; --draw:#4A5163;
+  --grad-pos:linear-gradient(90deg,var(--green-2),var(--green));
+  --grad-home:linear-gradient(90deg,var(--home-2),var(--home));
+  --grad-away:linear-gradient(90deg,var(--away),var(--away-2));
+  /* type */
+  --f-text:Inter,"Segoe UI",system-ui,sans-serif;
+  --f-display:Manrope,Inter,system-ui,sans-serif;
+  --f-num:"JetBrains Mono",ui-monospace,"SFMono-Regular",monospace;
+  /* shape + motion */
+  --r-xs:8px; --r-sm:12px; --r:16px; --r-lg:20px; --r-xl:26px;
+  --ease:cubic-bezier(.2,.8,.2,1); --dur:.45s;
+  /* legacy aliases (inner screens) */
+  --pos:var(--green); --pos-bg:var(--green-bg); --surf:rgba(255,255,255,.035); --surf2:rgba(255,255,255,.06); --line:var(--edge); --line2:var(--edge-2); --ink2:var(--ink-2);
+}
+:root[data-contrast=high]{
+  --glass:linear-gradient(180deg,#141A26,#0E131C); --glass-strong:linear-gradient(180deg,#1A2230,#121822);
+  --edge:rgba(255,255,255,.22); --edge-2:rgba(255,255,255,.34);
+  --ink:#FFFFFF; --ink-2:#EEF1F7; --mute:#BCC4D3; --dim:#A3ACBD;
+}

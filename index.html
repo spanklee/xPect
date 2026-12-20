@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="bg" data-contrast="normal">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05060A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="xPect">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>xPect анализи</title>
+<meta name="claude:search" content="Прототип на тъмен спортно-аналитичен терминал за футбол с примерни данни. Потребителят търси мачове, разглежда топ сигнали в карусел, плътна таблица с мачове, sparkline графики на коефициентите и EV баджове, отваря анализ, сравнение 1 срещу 1, живо табло и виртуална банка. Стъклени панели с размазване, светещи акценти и графики с подсказки, подобен на Bloomberg терминал и спортен броудкаст.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail" aria-label="Навигация">
+    <a class="brand" href="#home">
+      <span class="mark"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-6 4 3 7-9"/><circle cx="20" cy="5" r="1.6" fill="currentColor"/></svg></span>
+      <span><b>xPect</b><small data-i="tagline">Мачов интелект</small></span>
+    </a>
+    <nav id="nav" class="nav"></nav>
+    <div class="rail-foot">
+      <div class="upsell">
+        <b data-i="proTitle">xPect Pro</b>
+        <span data-i="proLine">Симулатор, CLV, живо табло и AI чат за мача.</span>
+        <a class="btn btn-pro btn-sm" href="#pricing" data-i="seePlans">Виж плановете</a>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="hdr">
+      <div class="hdr-row">
+        <a class="brand hdr-brand" href="#home" aria-label="xPect"><span class="mark"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-6 4 3 7-9"/></svg></span></a>
+        <div class="search" id="search">
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <label class="sr" for="q" data-i="searchPh">Търси отбор, първенство, мач…</label>
+          <input id="q" type="search" autocomplete="off" placeholder="Търси отбор, първенство, мач…" aria-controls="qpop">
+          <kbd>/</kbd>
+          <div class="pop" id="qpop" role="listbox"></div>
+        </div>
+        <div class="ctrl">
+          <div class="seg num" role="group" id="oddsSeg" aria-label="Формат на коефициенти">
+            <button type="button" data-odds="dec" aria-pressed="true">1.85</button>
+            <button type="button" data-odds="frac" aria-pressed="false">17/20</button>
+            <button type="button" data-odds="us" aria-pressed="false">−118</button>
+          </div>
+          <div class="seg" role="group" aria-label="Език">
+            <button type="button" id="langBg" aria-pressed="true">BG</button>
+            <button type="button" id="langEn" aria-pressed="false">EN</button>
+          </div>
+          <button type="button" class="ibtn" id="contrastBtn" aria-pressed="false" aria-label="Висок контраст" data-tip="Контраст">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg>
+          </button>
+          <button type="button" class="pro-pill" id="proBtn" aria-pressed="false">PRO</button>
+        </div>
+      </div>
+      <div class="hdr-row"><div class="tabs" role="tablist" id="sports" aria-label="Спорт"></div><div id="subbar" class="row" style="flex:1;gap:12px;flex-wrap:nowrap"></div></div>
+    </header>
+
+    <main id="view" tabindex="-1"><p class="mute">Зареждане…</p></main>
+
+    <footer class="disc">
+      <span data-i="disclaimer">Информационна спортна статистика и вероятности. Не е съвет за залагане и не гарантира резултат. Виртуалната банка е само симулация. 18+</span>
+      <span data-i="sample">Всички данни в прототипа са примерни.</span>
+    </footer>
+  </div>
+  <nav id="tabbar" class="tabbar" aria-label="Навигация"></nav>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="i18n.js"></script>
+<script src="model.js"></script>
+<script src="data.js"></script>
+<script src="charts.js"></script>
+<script src="views.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

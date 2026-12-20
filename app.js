@@ -1,0 +1,179 @@
+{
+  const $ = (s) => document.querySelector(s);
+  const KEY = 'xpect-proto-v1';
+  const DEF = { lang: 'bg', odds: 'dec', pro: false, contrast: false, mode: 'quick', lg: 'all', sort: 'time', scr: { p: 0, e: 0 }, watch: ['ars-che'], notify: [], chat: {},
+    sim: { ha: 100, aa: 100, pl: { st: 100, cb: 0, pm: 100 } }, live: { min: 64, playing: false }, paper: DATA.paper.map((p) => ({ ...p })) };
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
+  const hot = window.claude?.hot?.data || {};
+  window.S = { ...structuredClone(DEF), ...saved, ...hot, live: { ...DEF.live, ...(saved.live || {}), playing: false } };
+  const S = window.S;
+
+  const persist = () => {
+    const keep = { lang: S.lang, odds: S.odds, pro: S.pro, contrast: S.contrast, mode: S.mode, watch: S.watch, notify: S.notify, paper: S.paper, sim: S.sim, scr: S.scr, lg: S.lg, sort: S.sort };
+    try { localStorage.setItem(KEY, JSON.stringify(keep)); } catch (e) { /* storage unavailable */ }
+  };
+  window.claude?.hot?.snapshot?.(() => ({ ...S, live: { ...S.live, playing: false } }));
+
+  const ROUTES = [
+    ['home', 'navHome', 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z'],
+    ['match-ars-che', 'navMatch', 'M3 17l5-5 4 3 8-8M15 7h5v5'],
+    ['compare', 'navCompare', 'M7 4v16M17 4v16M3 8h8M13 16h8'],
+    ['live', 'navLive', 'M12 12m-2 0a2 2 0 104 0 2 2 0 10-4 0M6.3 6.3a8 8 0 000 11.4M17.7 6.3a8 8 0 010 11.4'],
+    ['record', 'navRecord', 'M4 20V10M10 20V4M16 20v-7M22 20H2'],
+    ['pricing', 'navPricing', 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z']
+  ];
+  const PRO = ['compare', 'live'];
+  const icon = (d) => `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  const route = () => (location.hash.slice(1) || 'home');
+
+  function chrome() {
+    const r = route(), cur = (id) => (r === id || (id.startsWith('match') && r.startsWith('match')) ? 'page' : 'false');
+    $('#nav').innerHTML = `<span class="nav-h">${t('navSection')}</span>` + ROUTES.map(([id, k, d]) => `<a href="#${id}" aria-current="${cur(id)}" title="${t(k)}">${icon(d)}<span>${t(k)}</span>${PRO.includes(id) && !S.pro ? '<span class="lock">PRO</span>' : ''}</a>`).join('');
+    $('#tabbar').innerHTML = ROUTES.slice(0, 5).map(([id, k, d]) => `<a href="#${id}" aria-current="${cur(id)}">${icon(d)}<span>${t(k + 'S')}</span></a>`).join('');
+    const ball = 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7l4 3-1.5 5h-5L8 10z';
+    $('#sports').innerHTML = DATA.sports.map((sp) => `<button type="button" class="tab" role="tab" aria-selected="${sp.id === 'football'}" ${sp.on ? '' : 'disabled'}>${sp.on ? icon(ball) : ''}${sp[S.lang === 'en' ? 'en' : 'bg']}${sp.on ? '' : `<span class="soon">${t('soon')}</span>`}</button>`).join('');
+    const sub = $('#subbar');
+    if (r === 'home') {
+      const cnt = (id) => DATA.matches.filter((m) => id === 'all' || m.lg === id).length;
+            sub.innerHTML = `<div class="lgbar" role="group" aria-label="${t('league')}">${['all', ...Object.keys(DATA.leagues)].map((id) => `<button type="button" class="lg" data-act="lg" data-arg="${id}" aria-pressed="${S.lg === id}" style="--c:${DATA.lgColor[id] || 'var(--ink-2)'}"><i></i>${id === 'all' ? t('all') : DATA.leagues[id][S.lang === 'en' ? 'en' : 'bg']}<span class="n">${cnt(id)}</span></button>`).join('')}</div>
+        <span class="status"><span class="live-dot"></span>${t('statusLine')}</span>`;
+    } else { sub.innerHTML = `<span class="status" style="margin-left:auto"><span class="live-dot"></span>${t('statusLine')}</span>`; }
+    document.documentElement.lang = S.lang;
+    document.documentElement.dataset.contrast = S.contrast ? 'high' : 'normal';
+    $('#langBg').setAttribute('aria-pressed', S.lang === 'bg'); $('#langEn').setAttribute('aria-pressed', S.lang === 'en');
+    $('#contrastBtn').setAttribute('aria-pressed', S.contrast); $('#proBtn').setAttribute('aria-pressed', S.pro);
+    $('#contrastBtn').setAttribute('aria-label', t('contrast')); $('#contrastBtn').dataset.tip = t('contrast'); $('#proBtn').setAttribute('aria-label', t('proPreview'));
+    document.querySelectorAll('#oddsSeg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.odds === S.odds));
+    $('#q').placeholder = t('searchPh');
+    document.querySelectorAll('[data-i]').forEach((el) => { el.textContent = t(el.dataset.i); });
+  }
+
+  // search: teams, leagues, matches
+  function searchPop() {
+    const q = $('#q').value.trim().toLowerCase(), pop = $('#qpop');
+    const ms = Views.byId ? DATA.matches : [];
+    const L = S.lang === 'en' ? 1 : 0;
+    const hits = q ? ms.filter((m) => [m.h[0], m.h[1], m.a[0], m.a[1], DATA.leagues[m.lg].bg, DATA.leagues[m.lg].en].some((x) => x.toLowerCase().includes(q))) : ms.slice(0, 4);
+    const lgs = q ? Object.entries(DATA.leagues).filter(([, v]) => (v.bg + ' ' + v.en).toLowerCase().includes(q)) : [];
+    pop.innerHTML = (!q ? `<div class="pop-h">${t('sQuick')}</div><div class="chips">${['Арсенал', 'Ла Лига', 'Байерн', 'Интер'].map((x) => `<button type="button" class="chip" data-act="qfill" data-arg="${x}" style="cursor:pointer">${x}</button>`).join('')}</div>` : '')
+      + (hits.length ? `<div class="pop-h">${t('sMatches')}</div>` + hits.map((m) => `<a href="#match-${m.id}" role="option"><span class="num mute" style="width:42px">${m.t}</span><b style="font-weight:600">${m.h[L]} – ${m.a[L]}</b><span class="mute" style="margin-left:auto;font-size:12px">${DATA.leagues[m.lg][L ? 'en' : 'bg']}</span></a>`).join('') : '')
+      + lgs.map(([id, v]) => `<a href="#home" data-act="lg" data-arg="${id}"><span class="dot" style="color:${DATA.lgColor[id]}"></span>${v[L ? 'en' : 'bg']}</a>`).join('')
+      + (q && !hits.length && !lgs.length ? `<div class="pop-h">${t('sNone')}</div>` : '');
+  }
+  $('#q').addEventListener('focus', () => { searchPop(); $('#search').classList.add('open'); });
+  $('#q').addEventListener('input', searchPop);
+  $('#q').addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('#q').blur(); } if (e.key === 'Enter') { const a = $('#qpop a'); if (a) { location.hash = a.getAttribute('href'); $('#q').blur(); } } });
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#search')) $('#search').classList.remove('open'); });
+  $('#q').addEventListener('blur', () => setTimeout(() => { if (!document.activeElement?.closest?.('#search')) $('#search').classList.remove('open'); }, 150));
+  addEventListener('keydown', (e) => { if (document.activeElement?.id === 'car' && /Arrow(Left|Right)/.test(e.key)) { e.preventDefault(); ACT.car(e.key === 'ArrowLeft' ? -1 : 1); } if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); $('#q').focus(); } });
+  document.querySelectorAll('#oddsSeg button').forEach((b) => b.addEventListener('click', () => { S.odds = b.dataset.odds; rerender(); }));
+
+  function build() {
+    const r = route();
+    return r.startsWith('match-') ? Views.match(r.slice(6)) : (Views[r] || Views.home)();
+  }
+  // full render: replays entrance animations (navigation, language, Pro switch)
+  function render() {
+    $('#view').innerHTML = build();
+    after();
+  }
+  // in-place update: morphs the DOM so sliders keep dragging and bars animate to new widths
+  function rerender() {
+    const tmp = document.createElement('main');
+    tmp.innerHTML = build();
+    kids($('#view'), tmp);
+    after();
+  }
+  function after() {
+    chrome();
+    const log = $('#chatLog'); if (log) log.scrollTop = log.scrollHeight;
+    persist();
+  }
+  function kids(a, b) {
+    const x = [...a.childNodes], y = [...b.childNodes];
+    y.forEach((n, i) => {
+      const o = x[i];
+      if (!o) a.appendChild(n);
+      else if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName || (o.nodeType === 1 && (o.dataset.key || n.dataset.key) && o.dataset.key !== n.dataset.key)) a.replaceChild(n, o);
+      else if (o.nodeType === 3) { if (o.data !== n.data) o.data = n.data; }
+      else if (o.nodeType === 1) morph(o, n);
+    });
+    for (let i = y.length; i < x.length; i++) x[i].remove();
+  }
+  function morph(o, n) {
+    for (const at of [...o.attributes]) if (!n.hasAttribute(at.name)) o.removeAttribute(at.name);
+    for (const at of n.attributes) if (o.getAttribute(at.name) !== at.value) o.setAttribute(at.name, at.value);
+    if ((o.nodeName === 'INPUT' || o.nodeName === 'SELECT') && o !== document.activeElement && o.value !== n.value) o.value = n.value;
+    if (o.nodeName === 'INPUT' && o.type === 'range' && o.value !== n.getAttribute('value') && o !== document.activeElement) o.value = n.getAttribute('value');
+    kids(o, n);
+  }
+
+  let toastT;
+  function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
+
+  // live replay
+  let timer = null;
+  function setPlaying(on) {
+    S.live.playing = on; clearInterval(timer);
+    if (on) timer = setInterval(() => { if (S.live.min >= 90) { setPlaying(false); rerender(); return; } S.live.min += 1; rerender(); }, 450);
+  }
+
+  const ACT = {
+    watch: (id) => { const i = S.watch.indexOf(id); i >= 0 ? S.watch.splice(i, 1) : S.watch.push(id); toast(t(i >= 0 ? 'unwatched' : 'watched')); rerender(); },
+    notify: (id) => { const i = S.notify.indexOf(id); i >= 0 ? S.notify.splice(i, 1) : (S.notify.push(id), toast(t('notifyOn'))); rerender(); },
+    lg: (id) => { S.lg = id; $('#search').classList.remove('open'); if (route() !== 'home') location.hash = 'home'; else rerender(); },
+    sort: (k) => { S.sort = k; rerender(); },
+    car: (d) => { const c = $('#car'); if (c) c.scrollBy({ left: +d * (c.firstElementChild.offsetWidth + 14), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
+    qfill: (x) => { $('#q').value = x; searchPop(); $('#q').focus(); },
+    mode: (m) => { if (m === 'pro' && !S.pro) toast(t('proHint')); S.mode = m; render(); },
+    pro: () => { S.pro = true; toast(t('proOn')); render(); },
+    proOff: () => { S.pro = false; render(); },
+    simReset: () => { S.sim = structuredClone(DEF.sim); rerender(); },
+    plToggle: (id) => { S.sim.pl[id] = S.sim.pl[id] > 0 ? 0 : 100; rerender(); },
+    aiRerun: () => toast(t('aiRerunToast')),
+    livePlay: () => { if (S.live.min >= 90) S.live.min = 0; setPlaying(!S.live.playing); rerender(); },
+    ask: (q) => chat(route().slice(6) || 'ars-che', t(q))
+  };
+  function chat(id, text) {
+    const m = Views.byId(id); if (!m || !text.trim()) return;
+    const log = S.chat[id] || (S.chat[id] = [{ who: 'ai', txt: t('chatHello') }]);
+    log.push({ who: 'me', txt: text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]) });
+    log.push({ who: 'ai', txt: '<span style="animation:typing 1s infinite">●</span> <span style="animation:typing 1s .2s infinite">●</span> <span style="animation:typing 1s .4s infinite">●</span>' });
+    rerender();
+    setTimeout(() => { log[log.length - 1] = { who: 'ai', txt: Views.chatAnswer(m, text) }; rerender(); }, 700);
+  }
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const f = ACT[b.dataset.act]; if (f) { e.preventDefault(); f(b.dataset.arg); }
+  });
+  document.addEventListener('input', (e) => {
+    const k = e.target.dataset?.in; if (!k) return;
+    const v = +e.target.value;
+    if (k === 'scrP') S.scr.p = v; else if (k === 'scrE') S.scr.e = v;
+    else if (k === 'sim_ha') S.sim.ha = v; else if (k === 'sim_aa') S.sim.aa = v;
+    else if (k.startsWith('fit_')) S.sim.pl[k.slice(4)] = v;
+    else if (k === 'liveMin') { S.live.min = v; setPlaying(false); }
+    rerender();
+  });
+  document.addEventListener('submit', (e) => {
+    const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault();
+    if (f.dataset.form === 'chat') { const inp = $('#chatIn'); const v = inp.value; inp.value = ''; chat(f.dataset.arg, v); }
+    if (f.dataset.form === 'paper') {
+      const m = Views.byId($('#pMatch').value), mk = $('#pMk').value, stv = Math.max(1, Math.min(200, +$('#pSt').value || 0));
+      const idx = ['h', 'd', 'a', 'o25', 'u25', 'btts', 'nobtts'].indexOf(mk);
+      const now = new Date(), d = String(now.getDate()).padStart(2, '0') + '.' + String(now.getMonth() + 1).padStart(2, '0');
+      S.paper.push({ d, m: m.h[0] + ' – ' + m.a[0], me: m.h[1] + ' – ' + m.a[1], mk, odds: m.odds[idx], st: stv, res: 'p' });
+      toast(t('paperAdded')); render();
+    }
+  });
+  $('#langBg').addEventListener('click', () => { S.lang = 'bg'; render(); });
+  $('#langEn').addEventListener('click', () => { S.lang = 'en'; render(); });
+  $('#contrastBtn').addEventListener('click', () => { S.contrast = !S.contrast; render(); });
+  $('#proBtn').addEventListener('click', () => { S.pro = !S.pro; toast(t(S.pro ? 'proOn' : 'proOffT')); render(); });
+  addEventListener('hashchange', () => { setPlaying(false); render(); $('#view').focus({ preventScroll: true }); scrollTo(0, 0); });
+
+  const start = () => render();
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start();
+}

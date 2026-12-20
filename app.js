@@ -25,13 +25,16 @@
     ['pricing', 'navPricing', 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z']
   ];
   const PRO = ['compare', 'live'];
+  // mobile dock: 5 tabs; track record stays reachable from the home "Details" card and the rail
+  const TAB = ['home', 'match-ars-che', 'compare', 'live', 'pricing'];
   const icon = (d) => `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   const route = () => (location.hash.slice(1) || 'home');
+  const matchIdFromRoute = () => { const r = route(); return r.startsWith('match-') ? (r.slice('match-'.length) || 'ars-che') : 'ars-che'; };
 
   function chrome() {
     const r = route(), cur = (id) => (r === id || r.split('-')[0] === id.split('-')[0] ? 'page' : 'false');
     $('#nav').innerHTML = `<span class="nav-h">${t('navSection')}</span>` + ROUTES.map(([id, k, d]) => `<a href="#${id}" aria-current="${cur(id)}" title="${t(k)}">${icon(d)}<span>${t(k)}</span>${PRO.includes(id) && !S.pro ? '<span class="lock">PRO</span>' : ''}</a>`).join('');
-    $('#tabbar').innerHTML = ROUTES.slice(0, 5).map(([id, k, d]) => `<a href="#${id}" aria-current="${cur(id)}">${icon(d)}<span>${t(k + 'S')}</span></a>`).join('');
+    $('#tabbar').innerHTML = ROUTES.filter(([id]) => TAB.includes(id)).map(([id, k, d]) => `<a href="#${id}" aria-current="${cur(id)}">${icon(d)}<span>${t(k + 'S')}</span></a>`).join('');
     const ball = 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7l4 3-1.5 5h-5L8 10z';
     $('#sports').innerHTML = DATA.sports.map((sp) => `<button type="button" class="tab" role="tab" aria-selected="${sp.id === 'football'}" ${sp.on ? '' : 'disabled'}>${sp.on ? icon(ball) : ''}${sp[S.lang === 'en' ? 'en' : 'bg']}${sp.on ? '' : `<span class="soon">${t('soon')}</span>`}</button>`).join('');
     const sub = $('#subbar');
@@ -139,7 +142,7 @@
     plToggle: (id) => { S.sim.pl[id] = S.sim.pl[id] > 0 ? 0 : 100; rerender(); },
     aiRerun: () => toast(t('aiRerunToast')),
     livePlay: () => { if (S.live.min >= 90) S.live.min = 0; setPlaying(!S.live.playing); rerender(); },
-    ask: (q) => chat(route().slice(6) || 'ars-che', t(q))
+    ask: (q) => chat(matchIdFromRoute(), t(q))
   };
   function chat(id, text) {
     const m = Views.byId(id); if (!m || !text.trim()) return;
@@ -185,6 +188,8 @@
   $('#proBtn').addEventListener('click', () => { S.pro = !S.pro; toast(t(S.pro ? 'proOn' : 'proOffT')); render(); });
   addEventListener('hashchange', () => { setPlaying(false); render(); $('#view').focus({ preventScroll: true }); scrollTo(0, 0); });
 
+  // keep the "updated" line honest without re-rendering the page
+  setInterval(() => { const u = $('#upd'); if (u) u.textContent = Views.updatedTxt(); }, 30000);
   const start = () => render();
   window.claude?.hot?.ready ? window.claude.hot.ready(start) : start();
 }

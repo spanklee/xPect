@@ -9,6 +9,12 @@ window.Views = (() => {
   const evCls = (e) => (e >= 0.05 ? 'pos' : e >= 0 ? '' : 'dim');
   const evTxt = (e) => (e >= 0 ? '+' : '−') + Math.abs(e * 100).toFixed(1) + '%';
   const evBadge = (e) => `<span class="ev num ${evCls(e)}" style="background:${e >= 0.05 ? 'var(--pos-bg)' : e >= 0 ? 'var(--surf2)' : 'transparent'}">${evTxt(e)}</span>`;
+  const loc = () => (en() ? 'en-GB' : 'bg-BG');
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const todayTxt = () => { try { return cap(new Intl.DateTimeFormat(loc(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())); } catch (e) { return t('today'); } };
+  const minutesSince = (iso) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+  const updatedTxt = () => { const n = minutesSince(D.snapshot.updatedAt); return n < 1 ? t('updatedNow') : t('updatedAgo').replace('{n}', n); };
+  const monthAgo = (weeks) => { const d = new Date(); d.setDate(d.getDate() - weeks * 7); return new Intl.DateTimeFormat(loc(), { month: 'short' }).format(d); };
   const MK = ['h', 'd', 'a', 'o25', 'u25', 'btts', 'nobtts'];
   const mkP = (r, k) => ({ h: r.H, d: r.D, a: r.A, o25: r.o25, u25: 1 - r.o25, btts: r.btts, nobtts: 1 - r.btts })[k];
 
@@ -137,8 +143,8 @@ window.Views = (() => {
 
     return `
     <div class="row between" style="align-items:flex-end">
-      <div class="stack" style="gap:6px"><span class="eyebrow"><span class="live-dot"></span>${t('updated')}</span><h1>${t('dashTitle')}</h1></div>
-      <span class="mute" style="font-size:13px">${t('today')}</span>
+      <div class="stack" style="gap:6px"><span class="eyebrow"><span class="live-dot"></span><span id="upd">${updatedTxt()}</span></span><h1>${t('dashTitle')}</h1></div>
+      <span class="mute" style="font-size:13px">${todayTxt()}</span>
     </div>
     ${heroHtml}
     ${kpis}
@@ -281,7 +287,7 @@ window.Views = (() => {
       </section>
       <section class="card" style="display:flex;flex-direction:column;gap:12px"><div class="card-h" style="margin:0"><h2>${t('chatTitle')}</h2><span class="chip cy">${t('chatScope')}</span></div>
         <div id="chatLog" class="stack" style="gap:8px;max-height:280px;overflow:auto">${(st.chat[m.id] || [{ who: 'ai', txt: t('chatHello') }]).map((c) => `<div style="max-width:88%;padding:10px 12px;border-radius:14px;font-size:14px;line-height:1.5;${c.who === 'me' ? 'align-self:flex-end;background:var(--surf2)' : 'background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.2)'}">${c.txt}</div>`).join('')}</div>
-        <div class="row" style="gap:6px">${['qValue', 'qGoals', 'qAbs', 'qScore'].map((q) => `<button type="button" class="chip" style="height:32px;border:1px solid var(--line2);cursor:pointer" data-act="ask" data-arg="${q}">${t(q)}</button>`).join('')}</div>
+        <div class="row" style="gap:6px">${['qValue', 'qWin', 'qGoals', 'qForm', 'qAbs', 'qScore'].map((q) => `<button type="button" class="chip" style="height:32px;border:1px solid var(--line2);cursor:pointer" data-act="ask" data-arg="${q}">${t(q)}</button>`).join('')}</div>
         <form class="row" style="flex-wrap:nowrap" data-form="chat" data-arg="${m.id}"><label class="sr" for="chatIn">${t('chatPh')}</label><input id="chatIn" autocomplete="off" placeholder="${t('chatPh')}" style="flex:1;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:var(--bg2);font-size:16px"><button class="btn btn-pro" type="submit">${t('send')}</button></form>
         <span class="dim" style="font-size:12px">${t('chatNote')}</span>
       </section>
@@ -291,10 +297,18 @@ window.Views = (() => {
 
   function chatAnswer(m, q) {
     const r = m.r, low = q.toLowerCase();
-    if (/стойност|value|ev|залог|bet/.test(low)) return m.best.e >= 0.05 ? t('aValue').replace('{m}', t('mk_' + m.best.k)).replace('{p}', pc(m.best.p)).replace('{o}', O(m.best.o)).replace('{e}', evTxt(m.best.e)) : t('aNoValue');
-    if (/гол|goal|над|over|2.5/.test(low)) return t('aGoals').replace('{o}', pc(r.o25)).replace('{b}', pc(r.btts)).replace('{l}', (m.lh + m.la).toFixed(2));
+    if (/стойност|value|\bev\b|\+ev|залог/.test(low)) return m.best.e >= 0.05 ? t('aValue').replace('{m}', t('mk_' + m.best.k)).replace('{p}', pc(m.best.p)).replace('{o}', O(m.best.o)).replace('{e}', evTxt(m.best.e)) : t('aNoValue');
     if (/контуз|липс|injur|absen|защит/.test(low)) return m.flags.includes('abs') ? t('aAbs') : t('aNoAbs');
     if (/резултат|score|точен/.test(low)) return t('aScore').replace('{s}', r.top.map(([p, s]) => `${s} (${pc(p)}%)`).join(', '));
+    if (/кога|минут|полувреме|when|minute|half/.test(low)) { const tm = M.timing(m.lh + m.la), i = tm.indexOf(Math.max(...tm)); return t('aTiming').replace('{b}', ['0–15', '16–30', '31–45', '46–60', '61–75', '76–90+'][i]); }
+    if (/гол\/гол|двата|btts|both/.test(low)) return t('aBtts').replace('{b}', pc(r.btts)).replace('{o}', O(m.odds[5])).replace('{f}', O(1 / r.btts));
+    if (/гол|goal|над|под|over|under|2\.5/.test(low)) return t('aGoals').replace('{o}', pc(r.o25)).replace('{b}', pc(r.btts)).replace('{l}', (m.lh + m.la).toFixed(2));
+    if (/победа|печели|фаворит|кой|1x2|win|favou?rite|who/.test(low)) return t('aWin').replace('{h}', nm(m.h)).replace('{ph}', pc(r.H)).replace('{d}', pc(r.D)).replace('{a}', nm(m.a)).replace('{pa}', pc(r.A));
+    if (/xg|очаквани|expected/.test(low)) return t('aXg').replace('{h}', nm(m.h)).replace('{x}', m.lh.toFixed(2)).replace('{a}', nm(m.a)).replace('{y}', m.la.toFixed(2));
+    if (/форма|form/.test(low)) { const f = (D.statsFor(m).form || [[], []]).map((x) => x.map((c) => t('f' + c)).join(' ')); return t('aForm').replace('{h}', nm(m.h)).replace('{fh}', f[0]).replace('{a}', nm(m.a)).replace('{fa}', f[1]); }
+    if (/увереност|риск|несигур|нестаб|confiden|risk|volatil/.test(low)) return t('aRisk').replace('{c}', Math.min(r.conf, 95)).replace('{v}', m.vol);
+    if (/коеф|честен|odds|fair|price/.test(low)) return t('aOdds').replace('{h}', O(m.odds[0])).replace('{fh}', O(1 / r.H)).replace('{o}', O(m.odds[3])).replace('{fo}', O(1 / r.o25));
+    if (/корнер|ъглов|картон|corner|card/.test(low)) return t('aNoData');
     return t('aDefault');
   }
 
@@ -444,7 +458,7 @@ window.Views = (() => {
           <div style="display:flex;justify-content:flex-end">${v < 0 ? `<i class="gbar r rev" style="height:14px;width:${(-v / roiMax) * 100}%;animation-delay:${i * 0.06}s"></i>` : ''}</div>
           <div>${v >= 0 ? `<i class="gbar g" style="height:14px;width:${(v / roiMax) * 100}%;animation-delay:${i * 0.06}s"></i>` : ''}</div>
           <b class="num ${v >= 0 ? 'pos' : 'red'}" style="text-align:right">${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%</b></div>`).join('')}</div>
-        <div style="margin-top:16px">${C.line({ series: [{ pts: R.clvSeries, color: 'var(--green)', area: true, name: 'CLV' }], h: 140, min: 0, max: 3.5, xl: [[0, t('oct')], [10, t('nov')], [19, t('dec')]], xn: R.clvSeries.map((_, i) => t('week') + ' ' + (i + 1)), fmt: 'pct1', aria: 'CLV' })}<span class="mute" style="font-size:12px">${t('clvCum')}</span></div>
+        <div style="margin-top:16px">${C.line({ series: [{ pts: R.clvSeries, color: 'var(--green)', area: true, name: 'CLV' }], h: 140, min: 0, max: 3.5, xl: [[0, monthAgo(19)], [10, monthAgo(9)], [19, monthAgo(0)]], xn: R.clvSeries.map((_, i) => t('week') + ' ' + (i + 1)), fmt: 'pct1', aria: 'CLV' })}<span class="mute" style="font-size:12px">${t('clvCum')}</span></div>
       </section>
     </div>
 
@@ -486,5 +500,5 @@ window.Views = (() => {
     </div>`;
   }
 
-  return { home, match, compare, live, record, pricing, chatAnswer, byId, liveState };
+  return { updatedTxt, home, match, compare, live, record, pricing, chatAnswer, byId, liveState };
 })();

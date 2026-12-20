@@ -98,12 +98,15 @@ window.DATA = (() => {
     roi: [['epl', 4.2, 31], ['laliga', 2.1, 18], ['seriea', -1.4, 16], ['bundes', 3.3, 12], ['ligue1', 0.8, 9]],
     clvSeries: [0, 0.3, 0.1, 0.6, 0.9, 0.7, 1.1, 1.0, 1.4, 1.3, 1.6, 1.5, 1.9, 2.1, 1.9, 2.4, 2.6, 2.5, 2.9, 3.2]
   };
+  // snapshot timestamp — in Phase 2 this is PredictionSnapshot.createdAt from the API
+  const snapshot = { updatedAt: new Date().toISOString(), source: 'sample' };
+  const dayAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0'); };
   const paper = [
-    { d: '14.12', m: 'Тотнъм – Нюкасъл', me: 'Tottenham – Newcastle', mk: 'o25', odds: 1.9, st: 20, res: 'w' },
-    { d: '14.12', m: 'Валенсия – Бетис', me: 'Valencia – Betis', mk: 'h', odds: 2.4, st: 20, res: 'l' },
-    { d: '15.12', m: 'Лацио – Торино', me: 'Lazio – Torino', mk: 'u25', odds: 2.05, st: 15, res: 'w' },
-    { d: '17.12', m: 'Дортмунд – Фрайбург', me: 'Dortmund – Freiburg', mk: 'btts', odds: 1.8, st: 20, res: 'l' },
-    { d: '18.12', m: 'Лион – Ница', me: 'Lyon – Nice', mk: 'h', odds: 2.1, st: 25, res: 'w' }
+    { d: dayAgo(6), m: 'Тотнъм – Нюкасъл', me: 'Tottenham – Newcastle', mk: 'o25', odds: 1.9, st: 20, res: 'w' },
+    { d: dayAgo(6), m: 'Валенсия – Бетис', me: 'Valencia – Betis', mk: 'h', odds: 2.4, st: 20, res: 'l' },
+    { d: dayAgo(5), m: 'Лацио – Торино', me: 'Lazio – Torino', mk: 'u25', odds: 2.05, st: 15, res: 'w' },
+    { d: dayAgo(3), m: 'Дортмунд – Фрайбург', me: 'Dortmund – Freiburg', mk: 'btts', odds: 1.8, st: 20, res: 'l' },
+    { d: dayAgo(2), m: 'Лион – Ница', me: 'Lyon – Nice', mk: 'h', odds: 2.1, st: 25, res: 'w' }
   ];
-  return { sports, leagues, lgColor, liveNow, statsFor, liveFor, matches, deep, live, record, paper };
+  return { snapshot, sports, leagues, lgColor, liveNow, statsFor, liveFor, matches, deep, live, record, paper };
 })();

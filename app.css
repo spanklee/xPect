@@ -326,3 +326,15 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .picker select{height:40px;min-width:220px;padding:0 34px 0 12px;border-radius:11px;border:1px solid var(--edge-2);background:rgba(255,255,255,.04) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238A93A8' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;appearance:none;box-shadow:var(--inset);font-size:15px;font-weight:600;color:var(--ink)}
 .picker select option{background:#0E111A}
 @media (max-width:860px){#view{padding-bottom:110px}}
+
+/* duel: home at the left end, away at the right end */
+.duel{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px}
+.duel .side{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.duel .side.away{align-items:flex-end;text-align:right}
+.duel .side h2,.duel .side .nm{font-family:var(--f-display);font-weight:800;font-size:clamp(18px,2vw,24px);letter-spacing:-.02em;line-height:1.15;margin:0}
+.duel .side .mute{font-size:11.5px}
+.duel .mid{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:0 4px}
+.duel .mid .kick{font-size:13px;color:var(--mute)}
+.duel .mid b{font-family:var(--f-display);font-size:18px;white-space:nowrap}
+.duel.sm{gap:8px}.duel.sm .side{gap:7px}
+.duel.sm .side b{font-size:14px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}

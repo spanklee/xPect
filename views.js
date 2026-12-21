@@ -9,6 +9,8 @@ window.Views = (() => {
   const evCls = (e) => (e >= 0.05 ? 'pos' : e >= 0 ? '' : 'dim');
   const evTxt = (e) => (e >= 0 ? '+' : '−') + Math.abs(e * 100).toFixed(1) + '%';
   const evBadge = (e) => `<span class="ev num ${evCls(e)}" style="background:${e >= 0.05 ? 'var(--pos-bg)' : e >= 0 ? 'var(--surf2)' : 'transparent'}">${evTxt(e)}</span>`;
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const TYPING = '<span style="animation:typing 1s infinite">●</span> <span style="animation:typing 1s .2s infinite">●</span> <span style="animation:typing 1s .4s infinite">●</span>';
   const loc = () => (en() ? 'en-GB' : 'bg-BG');
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const todayTxt = () => { try { return cap(new Intl.DateTimeFormat(loc(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())); } catch (e) { return t('today'); } };
@@ -81,7 +83,11 @@ window.Views = (() => {
       return `<section class="glass card glow hero no-lift" aria-labelledby="heroH">
         <div class="stack" style="gap:16px;position:relative;z-index:1">
           <div class="row between"><span class="eyebrow"><span class="live-dot"></span>${t('sotd')}</span><span class="row" style="gap:8px"><span class="chip"><i style="width:6px;height:6px;border-radius:50%;background:${D.lgColor[m.lg]}"></i>${lgName(m.lg)}</span>${status(m)}<span class="num mute" style="font-size:12px">${m.t}</span></span></div>
-          <div class="vs">${crest(m, 'h', 'lg')}${crest(m, 'a', 'lg')}<div class="stack" style="gap:2px"><h2 id="heroH">${nm(m.h)} <span class="dim">–</span> ${nm(m.a)}</h2><span class="row" style="gap:8px">${kindTag(x.k)}<b style="font-family:var(--f-display);font-size:18px">${t('mk_' + x.k)}</b><span class="num mute">@ ${O(x.o)}</span></span></div></div>
+          <div class="duel">
+            <div class="side">${crest(m, 'h', 'lg')}<h2 id="heroH">${nm(m.h)}<span class="sr"> – ${nm(m.a)}</span></h2><span class="mute">${t('homeSide')}</span></div>
+            <div class="mid"><span class="num kick">${m.t}</span>${kindTag(x.k)}<b>${t('mk_' + x.k)}</b><span class="num mute">@ ${O(x.o)}</span></div>
+            <div class="side away">${crest(m, 'a', 'lg')}<b class="nm" aria-hidden="true">${nm(m.a)}</b><span class="mute">${t('awaySide')}</span></div>
+          </div>
           <div class="metrics">
             <div><span>${t('model')}</span><b class="pos">${pc(x.p)}%</b><small>${t('mModel')}</small></div>
             <div><span>${t('marketImpl')}</span><b>${pc(1 / x.o)}%</b><small>${t('mMarket')}</small></div>
@@ -112,7 +118,7 @@ window.Views = (() => {
       return `<article class="glass sig card ${locked ? 'locked' : ''}" style="animation-delay:${i * 0.06}s">
         ${locked ? `<div class="gate"><span class="lock">PRO</span><b style="font-family:var(--f-display);font-size:15px">${t('lockedSig')}</b><button type="button" class="btn btn-pro btn-sm" data-act="pro">${t('unlockDemo')}</button></div>` : ''}
         <div class="row between"><span class="chip"><i style="width:6px;height:6px;border-radius:50%;background:${D.lgColor[m.lg]}"></i>${lgName(m.lg)}</span><span class="row" style="gap:8px">${status(m)}<span class="num mute" style="font-size:12px">${m.t}</span></span></div>
-        <div class="teams" style="justify-content:space-between"><div class="teams"><div style="display:flex;gap:5px">${crest(m, 'h', 'md')}${crest(m, 'a', 'md')}</div><div class="vs"><span>${nm(m.h)}</span><span class="mute" style="font-weight:500">${nm(m.a)}</span></div></div>${m.derby ? `<span class="chip amb">${t('derby')}</span>` : ''}</div>
+        <div class="duel sm"><div class="side">${crest(m, 'h', 'md')}<b>${nm(m.h)}</b></div><div class="mid">${m.derby ? `<span class="chip amb">${t('derby')}</span>` : '<span class="dim" style="font-size:12px">vs</span>'}</div><div class="side away">${crest(m, 'a', 'md')}<b>${nm(m.a)}</b></div></div>
         <div class="tags"><span class="tag ${x.k.length === 1 ? 'on' : ''}">1X2 <b>${fa} ${pc(fp, 0)}%</b></span><span class="tag ${['o25', 'u25'].includes(x.k) ? 'on' : ''}">xG <b>${(m.lh + m.la).toFixed(1)}</b></span><span class="tag ${['o25', 'u25'].includes(x.k) ? 'on' : ''}">2.5+ <b>${pc(m.r.o25, 0)}%</b></span><span class="tag ${hit ? 'on' : ''}">EV <b>${evTxt(x.e)}</b></span></div>
         <div class="mkt">
           <div class="stack" style="gap:3px"><span class="row" style="gap:6px">${kindTag(x.k)}<span class="mute" style="font-size:11px;font-weight:600">${t('strongest')}</span></span><span class="name">${t('mk_' + x.k)}</span></div>
@@ -286,7 +292,7 @@ window.Views = (() => {
         ${pick ? `<div class="row between" style="margin-top:14px;padding:12px;border-radius:14px;background:var(--pos-bg);border:1px solid rgba(46,230,166,.3)"><span style="font-size:14px">${t('clvLine').replace('{o}', O(pick.odds)).replace('{c}', O(pick.close))}</span><b class="num pos" style="font-size:18px">+${((pick.odds / pick.close - 1) * 100).toFixed(1)}%</b></div>` : ''}
       </section>
       <section class="card" style="display:flex;flex-direction:column;gap:12px"><div class="card-h" style="margin:0"><h2>${t('chatTitle')}</h2><span class="chip cy">${t('chatScope')}</span></div>
-        <div id="chatLog" class="stack" style="gap:8px;max-height:280px;overflow:auto">${(st.chat[m.id] || [{ who: 'ai', txt: t('chatHello') }]).map((c) => `<div style="max-width:88%;padding:10px 12px;border-radius:14px;font-size:14px;line-height:1.5;${c.who === 'me' ? 'align-self:flex-end;background:var(--surf2)' : 'background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.2)'}">${c.txt}</div>`).join('')}</div>
+        <div id="chatLog" class="stack" style="gap:8px;max-height:280px;overflow:auto">${(st.chat[m.id] || [{ who: 'ai', txt: t('chatHello') }]).map((c) => `<div style="max-width:88%;padding:10px 12px;border-radius:14px;font-size:14px;line-height:1.5;${c.who === 'me' ? 'align-self:flex-end;background:var(--surf2)' : 'background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.2)'}">${c.typing ? TYPING : esc(c.txt)}</div>`).join('')}</div>
         <div class="row" style="gap:6px">${['qValue', 'qWin', 'qGoals', 'qForm', 'qAbs', 'qScore'].map((q) => `<button type="button" class="chip" style="height:32px;border:1px solid var(--line2);cursor:pointer" data-act="ask" data-arg="${q}">${t(q)}</button>`).join('')}</div>
         <form class="row" style="flex-wrap:nowrap" data-form="chat" data-arg="${m.id}"><label class="sr" for="chatIn">${t('chatPh')}</label><input id="chatIn" autocomplete="off" placeholder="${t('chatPh')}" style="flex:1;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:var(--bg2);font-size:16px"><button class="btn btn-pro" type="submit">${t('send')}</button></form>
         <span class="dim" style="font-size:12px">${t('chatNote')}</span>

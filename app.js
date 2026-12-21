@@ -3,12 +3,15 @@
   const KEY = 'xpect-proto-v1';
   const DEF = { lang: 'bg', odds: 'dec', pro: false, contrast: false, mode: 'quick', lg: 'all', sort: 'time', qf: 'all', cmpTab: 'tactics', watch: ['ars-che'], notify: [], chat: {},
     sim: { ha: 100, aa: 100, pl: { st: 100, cb: 0, pm: 100 } }, live: { min: 64, playing: false }, paper: DATA.paper.map((p) => ({ ...p })) };
+  // structuredClone fallback for older mobile browsers
+  const clone = (o) => (typeof structuredClone === 'function' ? structuredClone(o) : JSON.parse(JSON.stringify(o)));
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
   const hot = window.claude?.hot?.data || {};
-  window.S = { ...structuredClone(DEF), ...saved, ...hot, live: { ...DEF.live, ...(saved.live || {}), playing: false } };
+  window.S = { ...clone(DEF), ...saved, ...hot, live: { ...DEF.live, ...(saved.live || {}), playing: false } };
   const S = window.S;
   delete S.scr; // screener state from v1 is no longer used
+  if (S.chatV !== 2) { S.chat = {}; S.chatV = 2; } // older versions stored chat as HTML
 
   const persist = () => {
     const keep = { lang: S.lang, odds: S.odds, pro: S.pro, contrast: S.contrast, mode: S.mode, watch: S.watch, notify: S.notify, paper: S.paper, sim: S.sim, lg: S.lg, sort: S.sort, qf: S.qf, cmpTab: S.cmpTab };
@@ -133,12 +136,12 @@
     sort: (k) => { S.sort = k; rerender(); },
     qf: (k) => { S.qf = k; rerender(); },
     cmpTab: (k) => { S.cmpTab = k; rerender(); },
-    car: (d) => { const c = $('#car'); if (c) c.scrollBy({ left: +d * (c.firstElementChild.offsetWidth + 14), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
+    car: (d) => { const c = $('#car'); if (!c?.firstElementChild) return; c.scrollBy({ left: +d * (c.firstElementChild.offsetWidth + 14), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
     qfill: (x) => { $('#q').value = x; searchPop(); $('#q').focus(); },
     mode: (m) => { if (m === 'pro' && !S.pro) toast(t('proHint')); S.mode = m; render(); },
     pro: () => { S.pro = true; toast(t('proOn')); render(); },
     proOff: () => { S.pro = false; render(); },
-    simReset: () => { S.sim = structuredClone(DEF.sim); rerender(); },
+    simReset: () => { S.sim = clone(DEF.sim); rerender(); },
     plToggle: (id) => { S.sim.pl[id] = S.sim.pl[id] > 0 ? 0 : 100; rerender(); },
     aiRerun: () => toast(t('aiRerunToast')),
     livePlay: () => { if (S.live.min >= 90) S.live.min = 0; setPlaying(!S.live.playing); rerender(); },
@@ -147,8 +150,8 @@
   function chat(id, text) {
     const m = Views.byId(id); if (!m || !text.trim()) return;
     const log = S.chat[id] || (S.chat[id] = [{ who: 'ai', txt: t('chatHello') }]);
-    log.push({ who: 'me', txt: text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]) });
-    log.push({ who: 'ai', txt: '<span style="animation:typing 1s infinite">●</span> <span style="animation:typing 1s .2s infinite">●</span> <span style="animation:typing 1s .4s infinite">●</span>' });
+    log.push({ who: 'me', txt: text.slice(0, 300) }); // plain text; escaped when rendered
+    log.push({ who: 'ai', typing: true, txt: '' });
     rerender();
     setTimeout(() => { log[log.length - 1] = { who: 'ai', txt: Views.chatAnswer(m, text) }; rerender(); }, 700);
   }
@@ -159,7 +162,7 @@
   });
   document.addEventListener('change', (e) => {
     const nav = e.target.dataset?.nav; if (!nav) return;
-    if (nav === 'compare') S.sim = structuredClone(DEF.sim);
+    if (nav === 'compare') S.sim = clone(DEF.sim);
     if (nav === 'live') { setPlaying(false); S.live.min = 64; }
     location.hash = nav + '-' + e.target.value;
   });
@@ -176,6 +179,7 @@
     if (f.dataset.form === 'chat') { const inp = $('#chatIn'); const v = inp.value; inp.value = ''; chat(f.dataset.arg, v); }
     if (f.dataset.form === 'paper') {
       const m = Views.byId($('#pMatch').value), mk = $('#pMk').value, stv = Math.max(1, Math.min(200, +$('#pSt').value || 0));
+      if (!m || !['h', 'd', 'a', 'o25', 'u25', 'btts', 'nobtts'].includes(mk)) { toast(t('paperBad')); return; }
       const idx = ['h', 'd', 'a', 'o25', 'u25', 'btts', 'nobtts'].indexOf(mk);
       const now = new Date(), d = String(now.getDate()).padStart(2, '0') + '.' + String(now.getMonth() + 1).padStart(2, '0');
       S.paper.push({ d, m: m.h[0] + ' – ' + m.a[0], me: m.h[1] + ' – ' + m.a[1], mk, odds: m.odds[idx], st: stv, res: 'p' });

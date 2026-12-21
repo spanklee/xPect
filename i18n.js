@@ -1,6 +1,7 @@
 /* BG/EN dictionary — same keys move to packages/i18n later */
 window.I18N = {
   bg: {
+    homeSide: 'домакин', awaySide: 'гост', paperBad: 'Избери мач и пазар',
     updatedNow: 'Примерни данни · заредени току-що', updatedAgo: 'Примерни данни · заредени преди {n} мин', navPricingS: 'Планове', qWin: 'Кой е фаворит?', qForm: 'Каква е формата?',
     aWin: '{h} {ph}% · равен {d}% · {a} {pa}%.', aBtts: 'Гол/Гол: {b}% по модела. Коефициент {o}, честен {f}.', aXg: 'Очаквани голове: {h} {x}, {a} {y}.', aForm: 'Форма (последни 5): {h} {fh} · {a} {fa}.',
     aRisk: 'Увереност {c}/100, нестабилност {v}/100. Нестабилността расте при непотвърдени състави и отсъствия.', aTiming: 'Най-много очаквани голове има в интервала {b} мин.', aOdds: 'Победа 1: коеф. {h}, честен {fh}. Над 2.5: коеф. {o}, честен {fo}.',
@@ -73,6 +74,7 @@ window.I18N = {
     proOn: 'Pro прегледът е включен', proOffT: 'Pro прегледът е изключен', proHint: 'Режимът Про е част от Pro плана'
   },
   en: {
+    homeSide: 'home', awaySide: 'away', paperBad: 'Choose a match and market',
     updatedNow: 'Sample data · loaded just now', updatedAgo: 'Sample data · loaded {n} min ago', navPricingS: 'Plans', qWin: "Who's favourite?", qForm: "What's the form?",
     aWin: '{h} {ph}% · draw {d}% · {a} {pa}%.', aBtts: 'BTTS: {b}% by the model. Odds {o}, fair {f}.', aXg: 'Expected goals: {h} {x}, {a} {y}.', aForm: 'Form (last 5): {h} {fh} · {a} {fa}.',
     aRisk: 'Confidence {c}/100, volatility {v}/100. Volatility rises with unconfirmed lineups and absences.', aTiming: 'The most expected goals fall in the {b} min window.', aOdds: 'Home win: odds {h}, fair {fh}. Over 2.5: odds {o}, fair {fo}.',
@@ -145,4 +147,8 @@ window.I18N = {
     proOn: 'Pro preview on', proOffT: 'Pro preview off', proHint: 'Pro mode is part of the Pro plan'
   }
 };
-window.t = (k) => { const L = window.S?.lang || 'bg'; return window.I18N[L][k] ?? window.I18N.bg[k] ?? k; };
+window.t = (k) => {
+  const L = window.S?.lang || 'bg';
+  const dict = window.I18N[L] || window.I18N.bg;
+  return dict[k] ?? window.I18N.bg[k] ?? k;
+};

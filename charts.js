@@ -61,7 +61,9 @@ window.Charts = (() => {
     const box = e.target.closest?.('.cbox[data-chart]');
     document.querySelectorAll('.cbox.on').forEach((b) => b !== box && b.classList.remove('on'));
     if (!box) return;
-    const d = JSON.parse(box.dataset.chart), r = box.getBoundingClientRect();
+    let d; try { d = JSON.parse(box.dataset.chart); } catch (err) { return; }
+    if (!d?.s?.[0]?.length) return;
+    const r = box.getBoundingClientRect();
     const n = d.s[0].length, i = Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left) / r.width) * (n - 1))));
     const x = (i / (n - 1)) * 100, Y = (v) => d.pt + (1 - (v - d.min) / (d.max - d.min)) * (100 - d.pt - d.pb);
     box.classList.add('on');

@@ -145,7 +145,7 @@ window.Charts = (() => {
 
 
   /* Pitch heatmap: home attacks →, away attacks ←; zones = [left, centre, right] share of attacks (%) */
-  function pitchHeatmap(zonesA = [34, 28, 38], zonesB = [41, 30, 29], { homeName = 'Home', awayName = 'Away', homeColor = '#8C8FFF', awayColor = '#3BC9F5', labels = ['L', 'C', 'R'], height = 230 } = {}) {
+  function pitchHeatmap(zonesA = [34, 28, 38], zonesB = [41, 30, 29], { homeName = 'Home', awayName = 'Away', homeColor = '#8C8FFF', awayColor = '#3BC9F5', labels = ['L', 'C', 'R'], height = 230, iso = false } = {}) {
     const g = id(), W = 160, H = 104;
     const norm = (arr) => { const s = arr.reduce((x, y) => x + y, 0) || 1; return arr.map((v) => v / s); };
     const a = norm(zonesA), b = norm(zonesB), laneY = [20, 52, 84];
@@ -156,7 +156,7 @@ window.Charts = (() => {
     const tag = (x, y, v, col, anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="5.2" font-weight="700" fill="${col}" style="font-family:var(--f-num)">${v}%</text>`;
     const hTags = zonesA.map((v, i) => tag(150, laneY[i] + 2, v, homeColor, 'end')).join('');
     const aTags = zonesB.map((v, i) => tag(10, laneY[2 - i] + 2, v, awayColor, 'start')).join('');
-    return `<div class="pitch" style="max-width:${Math.round(height * 1.9)}px;margin:0 auto">
+    return `<div class="pitch ${iso ? 'iso' : ''}" style="max-width:${Math.round(height * 1.9)}px;margin:0 auto">
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(homeName)} / ${esc(awayName)}">
         <defs>
           <radialGradient id="${g}h"><stop offset="0" stop-color="${homeColor}" stop-opacity=".95"/><stop offset=".55" stop-color="${homeColor}" stop-opacity=".32"/><stop offset="1" stop-color="${homeColor}" stop-opacity="0"/></radialGradient>

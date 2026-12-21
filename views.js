@@ -41,16 +41,18 @@ window.Views = (() => {
   const IC = {
     an: 'M3 17l5-5 4 3 8-8M15 7h5v5', vs: 'M7 4v16M17 4v16M3 8h8M13 16h8',
     live: 'M12 12m-2 0a2 2 0 104 0 2 2 0 10-4 0M6.3 6.3a8 8 0 000 11.4M17.7 6.3a8 8 0 010 11.4',
-    l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7'
+    l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', bell: 'M6 16V11a6 6 0 1112 0v5l1.5 2h-15zM10 20.5a2 2 0 004 0', plus: 'M12 5v14M5 12h14', check: 'M5 12.5l4.5 4.5L19 7.5', x: 'M6 6l12 12M18 6L6 18'
   };
   const ico = (d, s = 16) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  const bell = (m, k) => { const on = S().alerts.some((a) => a.mid === m.id && a.mk === k && !a.fired); return `<button type="button" class="ibtn bell" data-act="alertNew" data-arg="${m.id}|${k}" aria-pressed="${on}" aria-label="${t('alertSet')}: ${t('mk_' + k)}" data-tip="${t('alertSet')}">${ico(IC.bell, 15)}</button>`; };
+  const cmpBtn = (id) => { const on = S().cmpSet.includes(id); return `<button type="button" class="ibtn" data-act="cmpToggle" data-arg="${id}" aria-pressed="${on}" aria-label="${t(on ? 'cmpRemove' : 'cmpAdd')}" data-tip="${t(on ? 'cmpRemove' : 'cmpAdd')}">${ico(on ? IC.check : IC.plus)}</button>`; };
   const xnames = (n) => Array.from({ length: n }, (_, i) => (i === n - 1 ? t('now') : '−' + Math.round(48 - (i * 48) / (n - 1)) + t('hShort')));
   const status = (m) => {
-    if (m.st === 'live') { const L = D.liveNow[m.id]; return `<span class="st live"><span class="live-dot"></span>LIVE ${L ? L.min + "'" : ''}</span>`; }
+    if (m.st === 'live') { const L = D.liveNow[m.id]; return `<span class="st live"><span class="pulse-dot"></span>LIVE ${L ? L.min + "'" : ''}</span>`; }
     if (m.st === 'lineup') return `<span class="st lineup">${t('stLineup')}</span>`;
     return `<span class="st">${t('stUp')}</span>`;
   };
-  const evB = (e) => `<span class="ev ${e >= 0.05 ? 'hit' : e >= 0 ? 'near' : ''}">${evTxt(e)}</span>`;
+  const evB = (e) => `<span data-v="${(e * 100).toFixed(1)}" class="ev ${e >= 0.05 ? 'hit' : e >= 0 ? 'near' : ''}">${evTxt(e)}</span>`;
   const kindOf = (k) => (['h', 'd', 'a'].includes(k) ? ['1X2', ''] : ['o25', 'u25'].includes(k) ? [t('kGoals'), 'goals'] : [t('kBtts'), 'btts']);
   const kindTag = (k) => { const [l, c] = kindOf(k); return `<span class="kind ${c}">${l}</span>`; };
   function why(m, x) {
@@ -82,7 +84,7 @@ window.Views = (() => {
       const { m, x } = hero, h = Charts.hist(x.o, m.drift, 3, n), fair = 1 / x.p, gap = (x.p - 1 / x.o) * 100;
       return `<section class="glass card glow hero no-lift" aria-labelledby="heroH">
         <div class="stack" style="gap:16px;position:relative;z-index:1">
-          <div class="row between"><span class="eyebrow"><span class="live-dot"></span>${t('sotd')}</span><span class="row" style="gap:8px"><span class="chip"><i style="width:6px;height:6px;border-radius:50%;background:${D.lgColor[m.lg]}"></i>${lgName(m.lg)}</span>${status(m)}<span class="num mute" style="font-size:12px">${m.t}</span></span></div>
+          <div class="row between"><span class="eyebrow"><span class="ok-dot"></span>${t('sotd')}</span><span class="row" style="gap:8px"><span class="chip"><i style="width:6px;height:6px;border-radius:50%;background:${D.lgColor[m.lg]}"></i>${lgName(m.lg)}</span>${status(m)}<span class="num mute" style="font-size:12px">${m.t}</span></span></div>
           <div class="duel">
             <div class="side">${crest(m, 'h', 'lg')}<h2 id="heroH">${nm(m.h)}<span class="sr"> – ${nm(m.a)}</span></h2><span class="mute">${t('homeSide')}</span></div>
             <div class="mid"><span class="num kick">${m.t}</span>${kindTag(x.k)}<b>${t('mk_' + x.k)}</b><span class="num mute">@ ${O(x.o)}</span></div>
@@ -104,7 +106,7 @@ window.Views = (() => {
       </section>`;
     })() : '';
 
-    const qfBar = `<div class="qf" role="group" aria-label="${t('quickFilters')}">${Object.keys(QF).map((k) => `<button type="button" data-act="qf" data-arg="${k}" aria-pressed="${qf === k}">${k === 'live' ? '<span class="live-dot" style="width:6px;height:6px"></span>' : ''}${t('qf_' + k)}<span class="n">${base.filter(QF[k]).length}</span></button>`).join('')}</div>`;
+    const qfBar = `<div class="qf" role="group" aria-label="${t('quickFilters')}">${Object.keys(QF).map((k) => `<button type="button" data-act="qf" data-arg="${k}" aria-pressed="${qf === k}">${k === 'live' ? '<span class="pulse-dot"></span>' : ''}${t('qf_' + k)}<span class="n">${base.filter(QF[k]).length}</span></button>`).join('')}</div>`;
 
     const kpis = `<div class="kpis" style="animation:rise .5s var(--ease) both">
       <div class="kpi"><span>${t('kMatches')}</span><b>${base.length}</b><small>${t('kLeagues').replace('{n}', new Set(base.map((m) => m.lg)).size)}</small></div>
@@ -143,13 +145,13 @@ window.Views = (() => {
         <div class="spk">${C.spark(h, 'var(--home)', { h: 38, fair, xn, name: '1 · ' + nm(m.h), aria: t('odds48'), min: Math.min(...h, fair) * 0.99, max: Math.max(...h, fair) * 1.01 })}</div>
         <div class="bm right stack" style="gap:3px;align-items:flex-end"><span class="row" style="gap:6px;flex-wrap:nowrap">${kindTag(b.k)}<span style="font-size:12.5px;font-weight:600">${t('mk_' + b.k)}</span></span><span class="cmp"><span class="ml">${t('model')}</span><b style="color:var(--green)">${pc(b.p)}</b><span class="ml" style="margin-left:4px">${t('marketImpl')}</span><b style="color:var(--mute)">${pc(1 / b.o)}</b></span><span class="cmp"><span class="ml">${t('fair')}</span><b style="color:var(--green)">${O(1 / b.p)}</b><span class="ml" style="margin-left:4px">${t('oddsWord')}</span><b>${O(b.o)}</b></span></div>
         <div class="evc right">${evB(b.e)}</div>
-        <div class="acts"><a class="ibtn" href="#match-${m.id}" data-tip="${t('analysis')}" aria-label="${t('analysis')}">${ico(IC.an)}</a><a class="ibtn" href="#compare-${m.id}" data-tip="1v1" aria-label="1v1">${ico(IC.vs)}</a><a class="ibtn" href="#live-${m.id}" data-tip="${t('liveShort')}" aria-label="${t('liveShort')}" style="${m.st === 'live' ? 'color:var(--green);border-color:rgba(52,245,176,.4)' : ''}">${ico(IC.live)}</a></div>
+        <div class="acts">${cmpBtn(m.id)}<a class="ibtn" href="#match-${m.id}" data-tip="${t('analysis')}" aria-label="${t('analysis')}">${ico(IC.an)}</a><a class="ibtn" href="#compare-${m.id}" data-tip="1v1" aria-label="1v1">${ico(IC.vs)}</a><a class="ibtn" href="#live-${m.id}" data-tip="${t('liveShort')}" aria-label="${t('liveShort')}" style="${m.st === 'live' ? 'color:var(--green);border-color:rgba(52,245,176,.4)' : ''}">${ico(IC.live)}</a></div>
       </div>`;
     };
 
     return `
     <div class="row between" style="align-items:flex-end">
-      <div class="stack" style="gap:6px"><span class="eyebrow"><span class="live-dot"></span><span id="upd">${updatedTxt()}</span></span><h1>${t('dashTitle')}</h1></div>
+      <div class="stack" style="gap:6px"><span class="eyebrow"><span class="ok-dot"></span><span id="upd">${updatedTxt()}</span></span><h1>${t('dashTitle')}</h1></div>
       <span class="mute" style="font-size:13px">${todayTxt()}</span>
     </div>
     ${heroHtml}
@@ -215,7 +217,7 @@ window.Views = (() => {
     const timeA = M.timing(m.lh), timeB = M.timing(m.la), tmax = Math.max(...timeA, ...timeB);
     const head = `
     <section class="card glass" style="display:flex;flex-direction:column;gap:18px">
-      <div class="row between"><a href="#home" class="btn btn-sm">← ${t('back')}</a><span class="mute" style="font-size:13px">${lgName(m.lg)} · <span class="num">${m.t}</span></span>${star(m.id)}</div>
+      <div class="row between"><a href="#home" class="btn btn-sm">← ${t('back')}</a><span class="mute" style="font-size:13px">${lgName(m.lg)} · <span class="num">${m.t}</span></span><span class="row" style="gap:6px">${cmpBtn(m.id)}${star(m.id)}</span></div>
       <div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px">
         <div class="stack" style="align-items:center;gap:8px">${crest(m, 'h', 'lg')}<b style="font-size:17px">${nm(m.h)}</b><div class="row" style="gap:4px">${formChips(dp.form[0])}</div></div>
         <div class="stack" style="align-items:center;gap:2px"><span class="mute" style="font-size:12px">${t('xgExp')}</span><span class="num" style="font-size:clamp(28px,5vw,40px);letter-spacing:-.02em">${m.lh.toFixed(2)}<span class="dim"> : </span>${m.la.toFixed(2)}</span><span class="mute" style="font-size:12px">${t('likely')} ${r.top[0][1]}</span></div>
@@ -238,7 +240,7 @@ window.Views = (() => {
         <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;gap:8px">
           ${[['mk_h', r.H, 'var(--home)'], ['mk_o25', r.o25, 'var(--green)'], ['mk_btts', r.btts, 'var(--cyan)']].map(([k, p, c]) => `<div class="stack" style="align-items:center;gap:6px">${C.ring(p, { size: 88, stroke: 7, big: pc(p, 0) + '%', color: c })}<span style="font-size:13px;text-align:center" class="mute">${t(k)}</span></div>`).join('')}
         </div>
-        <div class="stack" style="margin-top:14px;gap:8px">${m.mk.filter((x) => ['h', 'o25', 'btts'].includes(x.k)).map((x) => `<div class="row between" style="font-size:14px"><span>${t('mk_' + x.k)} <span class="mute num">@ ${O(x.o)}</span></span>${evBadge(x.e)}</div>`).join('')}</div>
+        <div class="stack" style="margin-top:14px;gap:8px">${m.mk.filter((x) => ['h', 'o25', 'btts'].includes(x.k)).map((x) => `<div class="row between" style="font-size:14px"><span>${t('mk_' + x.k)} <span class="mute num">@ ${O(x.o)}</span></span><span class="row" style="gap:8px">${evBadge(x.e)}${bell(m, x.k)}</span></div>`).join('')}</div>
       </section>
     </div>`;
 
@@ -261,7 +263,7 @@ window.Views = (() => {
           <div class="row between mute" style="font-size:12px;padding-left:66px"><span>← ${nm(m.h)}</span><span>${nm(m.a)} →</span></div></div>
       </section>
       <section class="card"><div class="card-h"><h2>${t('zones')}</h2><span class="mute">${t('zonesSub')}</span></div>
-        ${C.pitchHeatmap(dp.zones.a, dp.zones.b, { homeName: nm(m.h), awayName: nm(m.a), labels: [t('left'), t('centre'), t('right')], homeColor: '#8C8FFF', awayColor: '#3BC9F5' })}
+        ${C.pitchHeatmap(dp.zones.a, dp.zones.b, { iso: mode === 'pro', homeName: nm(m.h), awayName: nm(m.a), labels: [t('left'), t('centre'), t('right')], homeColor: '#8C8FFF', awayColor: '#3BC9F5' })}
       </section>
       <section class="card"><div class="card-h"><h2>${t('volConf')}</h2></div>
         ${[['confidence', Math.min(r.conf, 95), 'var(--green)', t('confLine')], ['volatility', m.vol, m.vol >= 60 ? 'var(--amber)' : 'var(--cyan)', t('volLine')]].map(([k, v, c, line]) => `<div class="stack" style="gap:6px;margin-bottom:16px"><div class="row between"><b style="text-transform:capitalize">${t(k)}</b><span class="num" style="color:${c};font-size:20px">${v}<span class="dim" style="font-size:12px">/100</span></span></div>
@@ -278,8 +280,8 @@ window.Views = (() => {
     <div class="grid g2 locked" style="border-radius:var(--r-lg)">
       ${gate('proMatch')}
       <section class="card"><div class="card-h"><h2>${t('mvm')}</h2><span class="mute">${t('signalRule')}</span></div>
-        <div class="scroll"><table class="tbl"><thead><tr><th>${t('marketCol')}</th><th>${t('model')}</th><th>${t('fair')}</th><th>${t('odds')}</th><th>EV</th></tr></thead><tbody>
-        ${m.mk.map((x) => `<tr><td>${t('mk_' + x.k)}</td><td>${pc(x.p)}%</td><td class="mute">${O(1 / x.p)}</td><td>${O(x.o)}</td><td>${evBadge(x.e)}</td></tr>`).join('')}</tbody></table></div>
+        <div class="scroll"><table class="tbl"><thead><tr><th>${t('marketCol')}</th><th>${t('model')}</th><th>${t('fair')}</th><th>${t('odds')}</th><th>EV</th><th><span class="sr">${t('alertSet')}</span></th></tr></thead><tbody>
+        ${m.mk.map((x) => `<tr><td>${t('mk_' + x.k)}</td><td>${pc(x.p)}%</td><td class="mute">${O(1 / x.p)}</td><td>${O(x.o)}</td><td>${evBadge(x.e)}</td><td style="width:40px">${bell(m, x.k)}</td></tr>`).join('')}</tbody></table></div>
       </section>
       <section class="card"><div class="card-h"><h2>${t('scoreMatrix')}</h2><span class="mute">${ab(m.h)} ↓ · ${ab(m.a)} →</span></div>
         <div style="display:grid;grid-template-columns:24px repeat(5,minmax(0,1fr));gap:5px">
@@ -358,7 +360,7 @@ window.Views = (() => {
         ${gate('proSim')}
         <div class="card-h" style="margin:0"><h2>${t('whatIf')}</h2><button type="button" class="btn btn-sm" data-act="simReset">${t('reset')}</button></div>
         <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center">
-          ${[['win1', nr.H, base.H, 'var(--home)'], ['draw', nr.D, base.D, 'var(--ink-2)'], ['win2', nr.A, base.A, 'var(--away)']].map(([k, p, b, c]) => `<div class="stack" style="gap:2px;padding:12px 6px;border-radius:14px;background:var(--surf);border:1px solid var(--edge)"><span class="mute" style="font-size:12px">${t(k)}</span><b class="num" style="font-size:22px;color:${c}">${pc(p)}%</b><span class="row" style="gap:4px;justify-content:center"><span class="ml">${t('vsBase')}</span>${delta(p, b)}</span></div>`).join('')}
+          ${[['win1', nr.H, base.H, 'var(--home)'], ['draw', nr.D, base.D, 'var(--ink-2)'], ['win2', nr.A, base.A, 'var(--away)']].map(([k, p, b, c]) => `<div class="stack" style="gap:2px;padding:12px 6px;border-radius:14px;background:var(--surf);border:1px solid var(--edge)"><span class="mute" style="font-size:12px">${t(k)}</span><b class="num" data-v="${pc(p)}" style="font-size:22px;color:${c}">${pc(p)}%</b><span class="row" style="gap:4px;justify-content:center"><span class="ml">${t('vsBase')}</span>${delta(p, b)}</span></div>`).join('')}
         </div>
         ${tri(nr)}
         <div class="row between" style="font-size:13px"><span><span class="ml">${t('xgExp')}</span><b class="num">${lh.toFixed(2)} : ${la.toFixed(2)}</b></span><span><span class="ml">${t('mk_o25')}</span><b class="num">${pc(nr.o25)}%</b> ${delta(nr.o25, base.o25)}</span></div>
@@ -411,13 +413,13 @@ window.Views = (() => {
       </div>
       <div class="row" style="flex-wrap:nowrap;gap:12px">
         <button type="button" class="icon-btn" data-act="livePlay" aria-label="${st.live.playing ? t('pause') : t('play')}" style="width:48px;height:48px;border-radius:50%;background:var(--grad-pos);color:#03140D;border:0;box-shadow:var(--green-glow)">${st.live.playing ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>'}</button>
-        <label class="sr" for="liveMin">${t('minute')}</label><input id="liveMin" type="range" min="0" max="90" value="${min}" data-in="liveMin" style="--p:${(min / 90) * 100}%;flex:1">
+        <label class="sr" for="liveMin">${t('minute')}</label><input id="liveMin" class="scrub ${st.live.playing ? 'playing' : ''}" type="range" min="0" max="90" value="${min}" data-in="liveMin" style="--p:${(min / 90) * 100}%;flex:1">
       </div>
       <div class="stack" style="gap:6px"><div class="row between" style="font-size:13px"><span style="color:var(--home)">${t('momentum')} <b class="num">${mom}%</b></span><span class="mute">${mom >= 60 ? t('pressureH') : mom <= 45 ? t('pressureA') : t('balanced')}</span><span style="color:var(--away)"><b class="num">${100 - mom}%</b></span></div>
         <div style="display:flex;height:12px;gap:3px"><i class="gbar h" style="width:${mom}%;height:12px;animation:none"></i><i class="gbar a" style="width:${100 - mom}%;height:12px;animation:none"></i></div></div>
     </section>
     <div class="grid g4">
-      ${[['win1', ls.H, 'var(--home)'], ['draw', ls.D, 'var(--ink-2)'], ['win2', ls.A, 'var(--away)'], ['mk_o25', ls.o25, 'var(--green)']].map(([k, p, c]) => `<div class="card" style="padding:14px;display:flex;align-items:center;gap:12px">${C.ring(p, { size: 64, stroke: 6, big: pc(p, 0), color: c, ticks: false })}<div class="stack" style="gap:0"><span class="mute" style="font-size:12px">${t(k)}</span><b class="num" style="font-size:18px">${pc(p)}%</b><span class="mute" style="font-size:12px"><span class="ml">${t('fair')}</span><span class="num">${p > 0.995 ? '—' : O(1 / p)}</span></span></div></div>`).join('')}
+      ${[['win1', ls.H, 'var(--home)'], ['draw', ls.D, 'var(--ink-2)'], ['win2', ls.A, 'var(--away)'], ['mk_o25', ls.o25, 'var(--green)']].map(([k, p, c]) => `<div class="card" style="padding:14px;display:flex;align-items:center;gap:12px">${C.ring(p, { size: 64, stroke: 6, big: pc(p, 0), color: c, ticks: false })}<div class="stack" style="gap:0"><span class="mute" style="font-size:12px">${t(k)}</span><b class="num" data-v="${pc(p)}" style="font-size:18px">${pc(p)}%</b><span class="mute" style="font-size:12px"><span class="ml">${t('fair')}</span><span class="num">${p > 0.995 ? '—' : O(1 / p)}</span></span></div></div>`).join('')}
     </div>
     <div class="grid g2">
       <section class="card no-lift"><div class="card-h"><h2>${t('inplayProb')}</h2><div class="legend"><span><i style="--c:var(--home)"></i>${t('win1')}</span><span><i style="--c:var(--green)"></i>${t('mk_o25')}</span></div></div>
@@ -487,6 +489,7 @@ window.Views = (() => {
       </div>
     </section>
 
+    <section class="card" aria-labelledby="alH"><div class="card-h"><h2 id="alH">${t('alerts')}</h2><span class="mute">${t('alertsSub')}</span></div>${alertsList()}</section>
     <section class="card" aria-labelledby="wH"><div class="card-h"><h2 id="wH">${t('watchlist')}</h2><span class="mute">${t('watchSub')}</span></div>
       ${st.watch.length ? `<div class="stack">${st.watch.map((id) => byId(id)).filter(Boolean).map((m) => `<div class="row between" style="padding:10px 12px;border-radius:14px;background:var(--surf);flex-wrap:nowrap"><a href="#match-${m.id}" style="color:var(--ink);text-decoration:none;font-weight:600">${nm(m.h)} – ${nm(m.a)} <span class="mute num" style="font-weight:400;font-size:13px">${m.t}</span></a><div class="row" style="gap:10px;flex-wrap:nowrap"><span class="mute" style="font-size:12px">${t('notifyLineup')}</span><button type="button" class="switch" data-act="notify" data-arg="${m.id}" aria-pressed="${st.notify.includes(m.id)}" aria-label="${t('notifyLineup')}"></button>${star(m.id)}</div></div>`).join('')}</div>` : `<p class="mute" style="margin:0">${t('watchEmpty')}</p>`}
     </section>`;
@@ -506,5 +509,71 @@ window.Views = (() => {
     </div>`;
   }
 
-  return { updatedTxt, home, match, compare, live, record, pricing, chatAnswer, byId, liveState };
+
+  /* ---------------- MULTI-COMPARE (2–3 matches side by side) ---------------- */
+  function multi() {
+    const ids = S().cmpSet, ms = ids.map(byId).filter(Boolean);
+    if (!ms.length) return `<div class="empty">${t('cmpEmpty')}</div>`;
+    const best = (vals, hi = true) => { const v = hi ? Math.max(...vals) : Math.min(...vals); return vals.map((x) => x === v && vals.length > 1); };
+    const rows = [
+      ['mk_h', ms.map((m) => m.r.H), 'pct'], ['draw', ms.map((m) => m.r.D), 'pct'], ['mk_a', ms.map((m) => m.r.A), 'pct'],
+      ['xgTotal', ms.map((m) => m.lh + m.la), 'num'], ['mk_o25', ms.map((m) => m.r.o25), 'pct'], ['mk_btts', ms.map((m) => m.r.btts), 'pct'],
+      ['confidence', ms.map((m) => Math.min(m.r.conf, 95)), 'int'], ['volatility', ms.map((m) => m.vol), 'int', false], ['bestEv', ms.map((m) => m.best.e), 'ev']
+    ];
+    const fmt = (v, f) => (f === 'pct' ? pc(v) + '%' : f === 'num' ? v.toFixed(2) : f === 'ev' ? evTxt(v) : String(v));
+    const cols = `repeat(${ms.length},minmax(0,1fr))`;
+    return `<div class="multi" style="--cols:${cols}">
+      <div class="mgrid head"><span></span>${ms.map((m) => `<div class="mcol">
+        <div class="row between" style="flex-wrap:nowrap"><span class="mute" style="font-size:12px">${lgName(m.lg)} · <span class="num">${m.t}</span></span><button type="button" class="ibtn" style="width:30px;height:30px" data-act="cmpToggle" data-arg="${m.id}" aria-label="${t('cmpRemove')}">${ico(IC.x, 14)}</button></div>
+        <div class="duel sm"><div class="side">${crest(m, 'h', 'md')}<b>${nm(m.h)}</b></div><div class="mid"><span class="dim" style="font-size:12px">vs</span></div><div class="side away">${crest(m, 'a', 'md')}<b>${nm(m.a)}</b></div></div>
+        ${tri(m.r)}
+        ${C.spark(Charts.hist(m.odds[0], m.drift, 11, 16), 'var(--home)', { h: 40, fair: 1 / m.r.H, xn: xnames(16), name: '1 · ' + nm(m.h) })}
+      </div>`).join('')}</div>
+      ${rows.map(([k, vals, f, hi = true]) => { const b = best(vals, hi); return `<div class="mgrid"><span class="mlab">${t(k)}</span>${vals.map((v, i) => `<span class="mval ${b[i] ? 'win' : ''}"><b class="num">${fmt(v, f)}</b>${f === 'pct' ? `<i class="meter"><i style="width:${(v * 100).toFixed(1)}%;background:${b[i] ? 'var(--grad-pos)' : 'rgba(255,255,255,.25)'}"></i></i>` : ''}</span>`).join('')}</div>`; }).join('')}
+      <div class="mgrid"><span class="mlab">${t('colBest')}</span>${ms.map((m) => `<span class="mval"><span class="row" style="gap:6px;flex-wrap:nowrap">${kindTag(m.best.k)}<b style="font-size:13px">${t('mk_' + m.best.k)}</b></span><span class="mute num" style="font-size:12px">${O(m.best.o)} · ${t('fair')} ${O(1 / m.best.p)}</span></span>`).join('')}</div>
+      <div class="mgrid"><span></span>${ms.map((m) => `<span class="row" style="gap:6px"><a class="btn btn-sm" style="flex:1" href="#match-${m.id}" data-act="drawerClose">${t('analysis')}</a><a class="btn btn-sm" href="#compare-${m.id}" data-act="drawerClose">1v1</a></span>`).join('')}</div>
+      ${ms.length < 3 ? `<p class="mute" style="margin:6px 0 0;font-size:13px">${t('cmpHint')}</p>` : ''}
+    </div>`;
+  }
+
+  /* ---------------- ALERTS (threshold) ---------------- */
+  function alertForm(mid, mk) {
+    const m = byId(mid) || byId('ars-che'), x = m.mk.find((y) => y.k === mk) || m.best, th = S().alertDraft ?? 5;
+    return `<form class="stack" style="gap:16px" data-form="alert" data-arg="${m.id}">
+      <div class="duel sm"><div class="side">${crest(m, 'h', 'md')}<b>${nm(m.h)}</b></div><div class="mid"><span class="num mute" style="font-size:12px">${m.t}</span></div><div class="side away">${crest(m, 'a', 'md')}<b>${nm(m.a)}</b></div></div>
+      <label class="field" for="alMk">${t('marketCol')}<select id="alMk">${m.mk.map((y) => `<option value="${y.k}" ${y.k === x.k ? 'selected' : ''}>${t('mk_' + y.k)} · ${O(y.o)} · EV ${evTxt(y.e)}</option>`).join('')}</select></label>
+      <label class="field" for="alTh"><span class="row between"><span>${t('alertWhen')}</span><b class="num" style="color:var(--green);font-size:15px">+${th}%</b></span>
+        <input id="alTh" type="range" min="1" max="15" step="1" value="${th}" data-in="alTh" style="--p:${((th - 1) / 14) * 100}%"></label>
+      <p class="mute" style="margin:0;font-size:13px">${t('alertNow').replace('{e}', evTxt(x.e))}</p>
+      <div class="row" style="gap:8px"><button class="btn btn-pro" type="submit" style="flex:1">${ico(IC.bell, 15)}${t('alertSave')}</button><button type="button" class="btn" data-act="drawerClose">${t('cancel')}</button></div>
+      <p class="dim" style="margin:0;font-size:12px">${t('alertNote')}</p>
+    </form>`;
+  }
+  function alertsList() {
+    const al = S().alerts;
+    if (!al.length) return `<div class="empty" style="padding:24px 8px">${t('alertsEmpty')}</div>`;
+    return `<div class="stack" style="gap:8px">${al.slice().reverse().map((a) => { const m = byId(a.mid); if (!m) return ''; const x = m.mk.find((y) => y.k === a.mk), now = x ? x.e * 100 : 0;
+      return `<div class="alrow ${a.fired ? 'fired' : ''}"><div class="stack" style="gap:2px;min-width:0"><b style="font-size:13.5px">${nm(m.h)} – ${nm(m.a)}</b><span class="mute" style="font-size:12px">${t('mk_' + a.mk)} · EV ≥ +${a.th}% · ${t('nowWord')} <span class="num">${evTxt(now / 100)}</span></span>
+        <span class="meter" style="margin-top:4px"><i style="width:${Math.max(2, Math.min(100, (now / a.th) * 100)).toFixed(0)}%;background:${a.fired ? 'var(--grad-pos)' : 'linear-gradient(90deg,rgba(255,181,71,.35),var(--amber))'}"></i></span></div>
+        <span class="chip ${a.fired ? 'pos' : 'amb'}">${a.fired ? t('alFired') : t('alWaiting')}</span>
+        <div class="row" style="gap:4px;flex-wrap:nowrap">${a.fired ? '' : `<button type="button" class="ibtn" style="width:32px;height:32px" data-act="alertSim" data-arg="${a.id}" data-tip="${t('alSim')}" aria-label="${t('alSim')}">${ico('M13 2L4 14h7l-1 8 9-12h-7z', 14)}</button>`}<button type="button" class="ibtn" style="width:32px;height:32px" data-act="alertDel" data-arg="${a.id}" aria-label="${t('delete')}">${ico(IC.x, 14)}</button></div></div>`; }).join('')}</div>`;
+  }
+
+  /* ---------------- SKELETONS (while the API answers) ---------------- */
+  const sk = (w, h, r = 10, extra = '') => `<i class="sk" style="width:${w};height:${h}px;border-radius:${r}px;${extra}"></i>`;
+  function skeleton(route) {
+    const head = `<div class="stack" style="gap:8px">${sk('180px', 12)}${sk('280px', 30)}</div>`;
+    if (route === 'home' || !route) return `<div class="skel" aria-busy="true" aria-label="${t('loading')}">${head}
+      <div class="glass card no-lift hero" style="animation:none">${`<div class="stack" style="gap:16px">${sk('140px', 12)}<div class="row between">${sk('64px', 64, 18)}${sk('120px', 40)}${sk('64px', 64, 18)}</div>${sk('100%', 76, 14)}${sk('100%', 52, 14)}</div>`}<div class="stack" style="gap:12px">${sk('60%', 12)}${sk('100%', 170, 14)}${sk('100%', 44, 12)}</div></div>
+      <div class="kpis">${Array.from({ length: 4 }, () => `<div class="kpi">${sk('60%', 10)}${sk('40%', 20, 6, 'margin-top:6px')}</div>`).join('')}</div>
+      <div class="car">${Array.from({ length: 3 }, () => `<div class="glass card no-lift" style="animation:none;padding:16px;display:flex;flex-direction:column;gap:12px">${sk('40%', 12)}<div class="row between">${sk('42px', 42, 13)}${sk('42px', 42, 13)}</div>${sk('100%', 110, 14)}${sk('100%', 52, 10)}</div>`).join('')}</div>
+      <div class="glass" style="padding:14px">${Array.from({ length: 6 }, () => `<div class="row" style="gap:14px;padding:14px 6px;flex-wrap:nowrap">${sk('52px', 26)}${sk('28%', 34)}${sk('20%', 18)}${sk('18%', 30)}${sk('12%', 26)}${sk('70px', 26, 8)}</div>`).join('')}</div></div>`;
+    return `<div class="skel" aria-busy="true" aria-label="${t('loading')}">${head}<div class="glass card no-lift" style="animation:none;display:flex;flex-direction:column;gap:16px"><div class="row between">${sk('64px', 64, 18)}${sk('160px', 44)}${sk('64px', 64, 18)}</div>${sk('100%', 12, 6)}</div>
+      <div class="grid g2">${Array.from({ length: 4 }, () => `<div class="glass card no-lift" style="animation:none;display:flex;flex-direction:column;gap:12px">${sk('40%', 14)}${sk('100%', 160, 14)}</div>`).join('')}</div></div>`;
+  }
+  function loadError() {
+    return `<div class="glass card no-lift empty" role="alert" style="display:flex;flex-direction:column;align-items:center;gap:12px"><b style="font-family:var(--f-display);font-size:18px;color:var(--ink)">${t('loadErr')}</b><span>${t('loadErrSub')}</span><button type="button" class="btn btn-pro" data-act="reload">${t('retry')}</button></div>`;
+  }
+
+  return { multi, alertForm, alertsList, skeleton, loadError, updatedTxt, home, match, compare, live, record, pricing, chatAnswer, byId, liveState };
 })();

@@ -27,7 +27,7 @@ window.Model = (() => {
   }
 
   const ev = (p, odds) => p * odds - 1;
-  const fair = (p) => 1 / p;
+  const fair = (p) => (p > 0 ? 1 / p : 0);
 
   // goal timing: share of goals per 15' bucket (league-typical shape, scaled by λ)
   const TIMING = [0.13, 0.15, 0.17, 0.16, 0.18, 0.21];
@@ -35,6 +35,7 @@ window.Model = (() => {
 
   function gcd(a, b) { return b ? gcd(b, a % b) : a; }
   function fmtOdds(d, f) {
+    if (!(d > 1) || !Number.isFinite(d)) return '—'; // invalid / missing price from a feed
     if (f === 'us') return d >= 2 ? '+' + Math.round((d - 1) * 100) : '−' + Math.round(100 / (d - 1));
     if (f === 'frac') { const n = Math.round((d - 1) * 100), g = gcd(n, 100); return n / g + '/' + 100 / g; }
     return d.toFixed(2);

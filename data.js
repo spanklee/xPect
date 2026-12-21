@@ -108,5 +108,11 @@ window.DATA = (() => {
     { d: dayAgo(3), m: 'Дортмунд – Фрайбург', me: 'Dortmund – Freiburg', mk: 'btts', odds: 1.8, st: 20, res: 'l' },
     { d: dayAgo(2), m: 'Лион – Ница', me: 'Lyon – Nice', mk: 'h', odds: 2.1, st: 25, res: 'w' }
   ];
-  return { snapshot, sports, leagues, lgColor, liveNow, statsFor, liveFor, matches, deep, live, record, paper };
+  // mock API: resolves like a network call so the UI can show skeletons; ?fail in the URL simulates an error
+  function load() {
+    return new Promise((res, rej) => setTimeout(() => (/[?&]fail\b/.test(location.search) ? rej(new Error('mock')) : res(true)), 700));
+  }
+  // demo helper for alerts: nudge a market price (index into odds[])
+  function bump(id, idx, f) { const m = matches.find((x) => x.id === id); if (m) m.odds[idx] = +(m.odds[idx] * f).toFixed(2); }
+  return { load, bump, snapshot, sports, leagues, lgColor, liveNow, statsFor, liveFor, matches, deep, live, record, paper };
 })();

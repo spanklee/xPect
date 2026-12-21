@@ -1,6 +1,11 @@
 /* BG/EN dictionary — same keys move to packages/i18n later */
 window.I18N = {
   bg: {
+    cmpAdd: 'Добави за сравнение', cmpRemove: 'Махни от сравнението', cmpEmpty: 'Добави мачове с бутона +', cmpTitleN: 'Сравнение · {n} мача', cmpHint: 'Можеш да добавиш още един мач с + в таблицата.', cmpMax: 'До 3 мача наведнъж', cmpNeed2: 'Добави още 1', cmpGo: 'Сравни', cmpClear: 'Изчисти сравнението', xgTotal: 'Общо xG', bestEv: 'Най-добро EV',
+    alertSet: 'Известие при праг', alertNewT: 'Ново известие', alertWhen: 'Извести ме, когато EV стигне', alertNow: 'Сега EV е {e}.', alertSave: 'Запази известие', cancel: 'Откажи', alertNote: 'В прототипа известията са в приложението (и в браузъра, ако разрешиш). Във фаза 3 ще са push известия на телефона.',
+    alertsEmpty: 'Още нямаш известия. Натисни звънчето до пазар в анализа на мача.', alerts: 'Известия', alertsSub: 'праг за EV по пазар', nowWord: 'сега', alFired: 'Изпълнено', alWaiting: 'Чака', alSim: 'Симулирай движение на пазара', alSimDone: 'Пазарът е преместен (демо)', delete: 'Изтрий',
+    alertHit: 'Праг достигнат: {m} · {k} · EV {e}', alertSaved: 'Известието е запазено · ще те уведомим при EV {e}', loading: 'Зареждане…', loadErr: 'Данните не се заредиха', loadErrSub: 'Провери връзката и опитай пак.', retry: 'Опитай пак',
+    ds_sample: 'Примерни данни', ds_fresh: 'Данни на живо', ds_stale: 'Остарели данни', ds_offline: 'Офлайн · последни запазени',
     homeSide: 'домакин', awaySide: 'гост', paperBad: 'Избери мач и пазар',
     updatedNow: 'Примерни данни · заредени току-що', updatedAgo: 'Примерни данни · заредени преди {n} мин', navPricingS: 'Планове', qWin: 'Кой е фаворит?', qForm: 'Каква е формата?',
     aWin: '{h} {ph}% · равен {d}% · {a} {pa}%.', aBtts: 'Гол/Гол: {b}% по модела. Коефициент {o}, честен {f}.', aXg: 'Очаквани голове: {h} {x}, {a} {y}.', aForm: 'Форма (последни 5): {h} {fh} · {a} {fa}.',
@@ -74,6 +79,11 @@ window.I18N = {
     proOn: 'Pro прегледът е включен', proOffT: 'Pro прегледът е изключен', proHint: 'Режимът Про е част от Pro плана'
   },
   en: {
+    cmpAdd: 'Add to comparison', cmpRemove: 'Remove from comparison', cmpEmpty: 'Add matches with the + button', cmpTitleN: 'Comparison · {n} matches', cmpHint: 'You can add one more match with + in the table.', cmpMax: 'Up to 3 matches at once', cmpNeed2: 'Add 1 more', cmpGo: 'Compare', cmpClear: 'Clear comparison', xgTotal: 'Total xG', bestEv: 'Best EV',
+    alertSet: 'Threshold alert', alertNewT: 'New alert', alertWhen: 'Notify me when EV reaches', alertNow: 'EV is {e} now.', alertSave: 'Save alert', cancel: 'Cancel', alertNote: 'In the prototype alerts show in the app (and in the browser if you allow it). In phase 3 they become push notifications on your phone.',
+    alertsEmpty: 'No alerts yet. Tap the bell next to a market in match analysis.', alerts: 'Alerts', alertsSub: 'EV threshold per market', nowWord: 'now', alFired: 'Triggered', alWaiting: 'Waiting', alSim: 'Simulate a market move', alSimDone: 'Market moved (demo)', delete: 'Delete',
+    alertHit: 'Threshold hit: {m} · {k} · EV {e}', alertSaved: 'Alert saved · we will notify you at EV {e}', loading: 'Loading…', loadErr: "Couldn't load the data", loadErrSub: 'Check your connection and try again.', retry: 'Try again',
+    ds_sample: 'Sample data', ds_fresh: 'Live data', ds_stale: 'Stale data', ds_offline: 'Offline · last saved',
     homeSide: 'home', awaySide: 'away', paperBad: 'Choose a match and market',
     updatedNow: 'Sample data · loaded just now', updatedAgo: 'Sample data · loaded {n} min ago', navPricingS: 'Plans', qWin: "Who's favourite?", qForm: "What's the form?",
     aWin: '{h} {ph}% · draw {d}% · {a} {pa}%.', aBtts: 'BTTS: {b}% by the model. Odds {o}, fair {f}.', aXg: 'Expected goals: {h} {x}, {a} {y}.', aForm: 'Form (last 5): {h} {fh} · {a} {fa}.',
